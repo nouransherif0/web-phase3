@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Registrations | EventHub</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/png" href="images/logo.png">
+</head>
+<body data-access="user">
+
+<header class="navbar" id="site-navbar"></header>
+
+<main class="container">
+
+  <div class="page-header">
+    <h1>My registered events</h1>
+    <p>Track all events you have registered for along with the organizer's decision and feedback message.</p>
+  </div>
+
+  <p class="result-count" id="result-count"></p>
+
+  <div class="table-wrap" id="table-wrap">
+    <table>
+      <caption>My Registrations and Status</caption>
+      <thead>
+        <tr>
+          <th scope="col">Event</th>
+          <th scope="col">Date</th>
+          <th scope="col">Location</th>
+          <th scope="col">Registered on</th>
+          <th scope="col">Status</th>
+          <th scope="col">Message from Organizer</th>
+        </tr>
+      </thead>
+      <tbody id="registrations-body"></tbody>
+    </table>
+  </div>
+
+  <div class="empty-state" id="empty-state" hidden>
+    <h3>You have not registered for any event yet</h3>
+    <p>Browse the events list and register for one. Your requests will appear here.</p>
+  </div>
+
+  <p class="muted" style="margin-top: 20px;">Looking for more events? <a href="events.html">Browse all available events</a>.</p>
+
+</main>
+
+<footer class="footer" id="site-footer"></footer>
+<script src="js/storage.js"></script>
+<script src="js/session.js"></script>
+<script src="js/guard.js"></script>
+<script src="js/navbar.js"></script>
+<script src="js/my-registrations.js"></script>
+</body>
+</html>

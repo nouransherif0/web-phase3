@@ -1,0 +1,101 @@
+<!--main base template with dynamic navbar and footer for all pages-->
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}EventHub{% endblock %}</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="icon" type="image/png" href="{% static 'images/logo.png' %}">
+  {% block extrahead %}{% endblock %}
+</head>
+<body>
+
+<header class="navbar" id="sitenavbar">
+  <div class="inner">
+    {% if request.user.is_authenticated and request.user.role == 'admin' %}
+      <a class="brand" href="/adminhome/">
+    {% elif request.user.is_authenticated %}
+      <a class="brand" href="/userhome/">
+    {% else %}
+      <a class="brand" href="/">
+    {% endif %}
+      <img class="logo-img" src="{% static 'images/logo-cropped.png' %}" alt="">
+      <span class="brand-name">EventHub</span>
+    </a>
+
+    <button class="nav-toggle" id="navtogglebtn" type="button">Menu</button>
+
+    <nav>
+      <ul id="site-nav-list">
+        {% if not request.user.is_authenticated %}
+          <li><a href="/" {% if request.path == '/' %}class="active"{% endif %}>Home</a></li>
+          <li><a href="/login/" class="nav-btn nav-outline {% if request.path == '/login/' %}active{% endif %}">Login</a></li>
+          <li><a href="/signup/" class="nav-btn nav-fill {% if request.path == '/signup/' %}active{% endif %}">Sign up</a></li>
+        {% elif request.user.role == 'admin' %}
+          <li><a href="/adminhome/" {% if request.path == '/adminhome/' %}class="active"{% endif %}>Home</a></li>
+          <li><a href="/adminevents/" {% if request.path == '/adminevents/' %}class="active"{% endif %}>Events</a></li>
+          <li><a href="/addevent/" {% if request.path == '/addevent/' %}class="active"{% endif %}>Add Event</a></li>
+          <li><a href="/registrations/" {% if request.path == '/registrations/' %}class="active"{% endif %}>Registrations</a></li>
+          <li class="nav-user">
+            <span class="role-tag role-admin">Administrator</span>
+            <span class="nav-username">{{ request.user.username }}</span>
+          </li>
+          <li>
+            <form method="post" action="/logout/">
+              {% csrf_token %}
+              <button type="submit" class="nav-btn nav-outline nav-logout">Logout</button>
+            </form>
+          </li>
+        {% else %}
+          <li><a href="/userhome/" {% if request.path == '/userhome/' %}class="active"{% endif %}>Home</a></li>
+          <li><a href="/events/" {% if request.path == '/events/' or request.path == '/search/' %}class="active"{% endif %}>Events</a></li>
+          <li><a href="/myevents/" {% if request.path == '/myevents/' %}class="active"{% endif %}>My Registrations</a></li>
+          <li class="nav-user">
+            <span class="role-tag role-user">User</span>
+            <span class="nav-username">{{ request.user.username }}</span>
+          </li>
+          <li>
+            <form method="post" action="/logout/">
+              {% csrf_token %}
+              <button type="submit" class="nav-btn nav-outline nav-logout">Logout</button>
+            </form>
+          </li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  {% if messages %}
+    {% for msg in messages %}
+      <div class="alert">{{ msg }}</div>
+    {% endfor %}
+  {% endif %}
+
+  {% block content %}{% endblock %}
+</main>
+
+
+<footer class="footer" id="site-footer">
+  <div class="container footer-content">
+    <div class="footer-brand">
+      <img class="logo-img" src="{% static 'images/logo-cropped.png' %}" alt="">
+      <span>EventHub</span>
+    </div>
+    <div class="footer-links">
+      <a href="mailto:eventhub@gmail.com">eventhub@gmail.com</a>
+      <a href="#">Contact Us</a>
+      <a href="#">Privacy Policy</a>
+      <a href="#">Terms of Service</a>
+    </div>
+  </div>
+</footer>
+
+<script src="{% static 'js/navtoggle.js' %}"></script>
+{% block extrascripts %}{% endblock %}
+</body>
+</html>

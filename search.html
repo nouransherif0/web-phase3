@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search Events | EventHub</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/png" href="images/logo.png">
+</head>
+<body data-access="user">
+
+<header class="navbar" id="site-navbar"></header>
+
+<main class="container">
+
+  <div class="page-header">
+    <h1>Search events</h1>
+    <p>Filter events by entering one or more search criteria below.</p>
+  </div>
+
+  <form class="search-form" id="search-form" action="#" method="get" novalidate>
+    <div class="search-grid">
+      <div class="form-group">
+        <label for="event_id">Event ID</label>
+        <input type="number" id="event_id" name="event_id" min="1" placeholder="e.g. 1">
+      </div>
+      <div class="form-group">
+        <label for="title">Title</label>
+        <input type="text" id="title" name="title" placeholder="Event title keywords">
+      </div>
+      <div class="form-group">
+        <label for="date">Date</label>
+        <input type="date" id="date" name="date">
+      </div>
+      <div class="form-group">
+        <label for="location">Location</label>
+        <input type="text" id="location" name="location" placeholder="City or venue">
+      </div>
+      <div class="form-group">
+        <label for="category">Category</label>
+        <select id="category" name="category">
+          <option value="">Any category</option>
+          <option value="Conference">Conference</option>
+          <option value="Workshop">Workshop</option>
+          <option value="Meetup">Meetup</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="seats">Number of Seats</label>
+        <input type="number" id="seats" name="seats" min="1" placeholder="Minimum seats">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn">Search</button>
+      <button type="reset" class="btn btn-outline">Clear</button>
+    </div>
+  </form>
+
+  <h2 class="section-title">Search Results</h2>
+  <p class="result-count" id="results-count"></p>
+  <div class="empty-state" id="results-empty" hidden>
+    <h3>No events match your search</h3>
+    <p>Try changing or clearing some filters.</p>
+  </div>
+  <div class="table-wrap" id="results-wrap">
+    <table>
+      <caption>Matching Events</caption>
+      <thead>
+        <tr>
+          <th scope="col">ID</th>
+          <th scope="col">Title</th>
+          <th scope="col">Date</th>
+          <th scope="col">Location</th>
+          <th scope="col">Category</th>
+          <th scope="col">Seats</th>
+          <th scope="col">Action</th>
+        </tr>
+      </thead>
+      <tbody id="results-body"></tbody>
+    </table>
+  </div>
+
+</main>
+
+<footer class="footer" id="site-footer"></footer>
+<script src="js/storage.js"></script>
+<script src="js/session.js"></script>
+<script src="js/guard.js"></script>
+<script src="js/navbar.js"></script>
+<script src="js/event-utils.js"></script>
+<script src="js/search.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<!--page shown when a user tries to open a page not allowed for their role-->
+{% extends 'base.html' %}
+
+{% block title %}Access Denied | EventHub{% endblock %}
+
+{% block content %}
+<div class="empty-state">
+  <h1>Access Denied</h1>
+  <p>You do not have permission to open this page.</p>
+  <a class="btn btn-fill" href="{% url homeurl %}">Go to your home page</a>
+</div>
+{% endblock %}

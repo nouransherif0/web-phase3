@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Events | EventHub</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/png" href="images/logo.png">
+</head>
+<body data-access="public">
+
+<header class="navbar" id="site-navbar"></header>
+
+<main class="container">
+
+  <div class="page-header">
+    <h1>Upcoming events</h1>
+    <p>Browse through available events. Log in or create an account when you want to register.</p>
+  </div>
+
+  <p class="result-count" id="guest-events-count"></p>
+
+  <div class="empty-state" id="guest-events-empty" hidden>
+    <h3>No events yet</h3>
+    <p>There are no events available right now. Please check back later.</p>
+  </div>
+
+  <div class="card-grid" id="guest-events-grid"></div>
+
+</main>
+
+<footer class="footer" id="site-footer"></footer>
+<script src="js/storage.js"></script>
+<script src="js/session.js"></script>
+<script src="js/guard.js"></script>
+<script src="js/navbar.js"></script>
+<script src="js/event-utils.js"></script>
+<script src="js/guest-events.js"></script>
+</body>
+</html>

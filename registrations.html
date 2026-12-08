@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registrations | EventHub</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/png" href="images/logo.png">
+</head>
+<body data-access="admin">
+
+<header class="navbar" id="site-navbar"></header>
+
+<main class="container">
+
+  <div class="page-header">
+    <h1>Registration requests</h1>
+    <p>Accept or reject each pending request. A message is required when rejecting and optional when accepting.</p>
+  </div>
+
+  <div id="form-msg" class="form-msg" role="alert"></div>
+
+  <p class="result-count" id="result-count"></p>
+
+  <div class="request-list" id="requests"></div>
+
+  <div class="empty-state" id="empty-state" hidden>
+    <h3>No registration requests yet</h3>
+    <p>When users register for your events, their requests will appear here.</p>
+  </div>
+
+</main>
+
+<footer class="footer" id="site-footer"></footer>
+<script src="js/storage.js"></script>
+<script src="js/session.js"></script>
+<script src="js/guard.js"></script>
+<script src="js/navbar.js"></script>
+<script src="js/form-ui.js"></script>
+<script src="js/manage-registrations.js"></script>
+</body>
+</html>

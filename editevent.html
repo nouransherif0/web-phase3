@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Event | EventHub</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/png" href="images/logo.png">
+</head>
+<body data-access="admin">
+
+<header class="navbar" id="site-navbar"></header>
+
+<main class="container">
+
+  <div class="form-card form-wide">
+    <h1>Edit event</h1>
+    
+
+    <form id="edit-event-form">
+
+      <div class="form-row">
+    
+        <div class="form-group">
+          <label for="date" class="required">Date</label>
+          <input type="date" id="date" name="date" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="title" class="required">Title</label>
+        <input type="text" id="title" name="title" required minlength="3" maxlength="80" placeholder="e.g. Web Development Conference">
+      </div>
+
+      <div class="form-group">
+        <label for="location" class="required">Location</label>
+        <input type="text" id="location" name="location" required minlength="2" maxlength="60" placeholder="e.g. Cairo University">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="category" class="required">Category</label>
+          <select id="category" name="category" required>
+              <option value="">Choose a category</option>
+              <option value="Conference">Conference</option>
+              <option value="Workshop">Workshop</option>
+              <option value="Meetup">Meetup</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="seats" class="required">Number of Seats</label>
+          <input type="number" id="seats" name="seats" required min="1" max="10000" step="1" placeholder="e.g. 200">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="description" class="required">Description</label>
+        <textarea id="description" name="description" rows="5" required minlength="20" maxlength="500" placeholder="Detailed description of the event (max 500 characters)"></textarea>
+      </div>
+
+      <div id="form-msg" class="form-msg"></div>
+      <div class="form-actions">
+        <button type="submit" class="btn">Save changes</button>
+        <a class="btn btn-outline" href="adminevents.html">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+</main>
+
+<footer class="footer" id="site-footer"></footer>
+<script src="js/storage.js"></script>
+<script src="js/session.js"></script>
+<script src="js/guard.js"></script>
+<script src="js/navbar.js"></script>
+<script src="js/edit-event.js"></script>
+</body>
+</html>

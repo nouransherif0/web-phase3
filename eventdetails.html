@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event Details | EventHub</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/png" href="images/logo.png">
+</head>
+<body data-access="user">
+
+<header class="navbar" id="site-navbar"></header>
+
+<main class="container">
+
+  <div class="details-box" id="details-missing" hidden>
+    <h1>Event not found</h1>
+    <p>This event does not exist or was deleted.</p>
+    <div class="form-actions">
+      <a class="btn btn-outline" href="events.html">Back to events</a>
+    </div>
+  </div>
+
+  <div class="details-box" id="details-box" hidden>
+    <div class="details-img img-conference" id="details-img" role="img" aria-label="Event banner"></div>
+    <h1 id="details-title"></h1>
+    <p><span class="badge" id="details-badge"></span></p>
+
+    <table class="details-table">
+      <tr><th>Event ID</th><td id="details-id"></td></tr>
+      <tr><th>Date</th><td id="details-date"></td></tr>
+      <tr><th>Location</th><td id="details-location"></td></tr>
+      <tr><th>Category</th><td id="details-category"></td></tr>
+      <tr><th>Number of Seats</th><td id="details-seats"></td></tr>
+      <tr><th>Remaining Seats</th><td id="details-remaining"></td></tr>
+    </table>
+
+    <h2>About this event</h2>
+    <p id="details-description"></p>
+
+    <div class="form-actions">
+      <button type="button" class="btn" id="register-btn">Register for this event</button>
+      <a class="btn btn-outline" href="events.html">Back to events</a>
+    </div>
+    <p class="muted" id="register-reason" role="status"></p>
+  </div>
+
+</main>
+
+<footer class="footer" id="site-footer"></footer>
+<script src="js/storage.js"></script>
+<script src="js/session.js"></script>
+<script src="js/guard.js"></script>
+<script src="js/navbar.js"></script>
+<script src="js/event-utils.js"></script>
+<script src="js/event-details.js"></script>
+</body>
+</html>
