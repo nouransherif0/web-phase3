@@ -450,3 +450,7 @@ td.actions .btn { margin-right: 4px; }
   * { transition: none !important; }
   .arch:hover, .event-card:hover { transform: none; }
 }
+
+/* live username check (AJAX #1) */
+small.field-ok { display: block; color: var(--mint-700); font-weight: 500; }
+small.field-checking { display: block; color: var(--muted, #5b6b8c); }
