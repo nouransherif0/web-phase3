@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Delete Event | EventHub{% endblock %}
+
+{% block content %}
+<div class="form-card">
+  <h1>Delete event</h1>
+
+  <div class="alert alert-danger" role="alert">
+    <strong>Warning:</strong> Are you sure you want to delete this event? This action cannot be undone.
+    {% if event.total_regs %}
+      This event has {{ event.total_regs }} registration{{ event.total_regs|pluralize }}
+      ({{ event.accepted }} accepted, {{ event.pending }} pending), and they will be deleted too.
+    {% else %}
+      Nobody has registered for this event yet.
+    {% endif %}
+  </div>
+
+  <table class="details-table">
+    <tr><th>ID</th><td>{{ event.id }}</td></tr>
+    <tr><th>Title</th><td>{{ event.title }}</td></tr>
+    <tr><th>Date</th><td>{{ event.date|date:"j M Y" }}</td></tr>
+    <tr><th>Location</th><td>{{ event.location }}</td></tr>
+    <tr><th>Registrations</th><td>{{ event.total_regs }}</td></tr>
+  </table>
+
+  <form method="post" action="{% url 'deleteevent' event.id %}">
+    {% csrf_token %}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-danger" id="confirm-delete">Yes, delete event</button>
+      <a class="btn btn-outline" href="{% url 'admindetails' event.id %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

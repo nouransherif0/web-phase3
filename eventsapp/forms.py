@@ -3,8 +3,9 @@ import re
 
 from django import forms
 from django.contrib.auth import authenticate
+from django.utils import timezone
 
-from .models import user
+from .models import event, user
 
 USERNAME_RE = re.compile(r'^[A-Za-z0-9_]{3,20}$')
 
@@ -145,3 +146,122 @@ class LoginForm(forms.Form):
 
     def get_user(self):
         return self.user_obj
+
+
+CATEGORY_CHOICES = [('', 'Choose a category')] + event.categorychoices
+
+
+class EventForm(forms.ModelForm):
+    """add and edit event form for the admin. pass instance=ev when editing
+    so the past date, accepted seats and duplicate rules know which event it is"""
+
+    title = forms.CharField(
+        strip=True,
+        error_messages={'required': 'Title is required.'},
+        widget=forms.TextInput(attrs={
+            'id': 'title', 'required': True, 'minlength': 3, 'maxlength': 80,
+            'placeholder': 'e.g. Web Development Conference'}))
+    date = forms.DateField(
+        input_formats=['%Y-%m-%d'],
+        error_messages={'required': 'Please choose an event date.',
+                        'invalid': 'Enter a valid date.'},
+        widget=forms.DateInput(format='%Y-%m-%d', attrs={
+            'id': 'date', 'type': 'date', 'required': True}))
+    location = forms.CharField(
+        strip=True,
+        error_messages={'required': 'Location is required.'},
+        widget=forms.TextInput(attrs={
+            'id': 'location', 'required': True, 'minlength': 2, 'maxlength': 60,
+            'placeholder': 'e.g. Cairo University'}))
+    category = forms.ChoiceField(
+        choices=CATEGORY_CHOICES,
+        error_messages={'required': 'Please choose a category.',
+                        'invalid_choice': 'Choose Conference, Workshop or Meetup.'},
+        widget=forms.Select(attrs={'id': 'category', 'required': True}))
+    numberofseats = forms.IntegerField(
+        error_messages={'required': 'Number of seats is required.',
+                        'invalid': 'Seats must be a whole number.'},
+        widget=forms.NumberInput(attrs={
+            'id': 'seats', 'required': True, 'min': 1, 'max': 10000, 'step': 1,
+            'placeholder': 'e.g. 200'}))
+    description = forms.CharField(
+        strip=True,
+        error_messages={'required': 'Description is required.'},
+        widget=forms.Textarea(attrs={
+            'id': 'description', 'rows': 5, 'required': True,
+            'minlength': 20, 'maxlength': 500,
+            'placeholder': 'Detailed description of the event (20 to 500 characters)'}))
+
+    class Meta:
+        model = event
+        fields = ['title', 'date', 'location', 'category', 'numberofseats', 'description']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.editing = self.instance.pk is not None
+        #remember the saved date, a past event may keep its own date when edited
+        self.old_date = self.instance.date if self.editing else None
+        today = timezone.localdate()
+        if not self.editing or self.old_date >= today:
+            self.fields['date'].widget.attrs['min'] = today.isoformat()
+
+    def full_clean(self):
+        super().full_clean()
+        #red border on the inputs that have errors (same look as signup)
+        for name in self.errors:
+            if name in self.fields:
+                self.fields[name].widget.attrs['class'] = 'is-invalid'
+
+    def clean_title(self):
+        value = self.cleaned_data['title']
+        if len(value) < 3 or len(value) > 80:
+            raise forms.ValidationError('Title must be between 3 and 80 characters.')
+        return value
+
+    def clean_date(self):
+        value = self.cleaned_data['date']
+        today = timezone.localdate()
+        if value < today:
+            #editing a past event is allowed only if its date is not changed
+            if not (self.editing and value == self.old_date):
+                raise forms.ValidationError('Event date cannot be in the past.')
+        return value
+
+    def clean_location(self):
+        value = self.cleaned_data['location']
+        if len(value) < 2 or len(value) > 60:
+            raise forms.ValidationError('Location must be between 2 and 60 characters.')
+        return value
+
+    def clean_numberofseats(self):
+        value = self.cleaned_data['numberofseats']
+        if value < 1 or value > 10000:
+            raise forms.ValidationError('Seats must be between 1 and 10000.')
+        if self.editing:
+            accepted = self.instance.acceptedcount()
+            if value < accepted:
+                raise forms.ValidationError(
+                    'Seats cannot be less than the accepted registrations (%d).' % accepted)
+        return value
+
+    def clean_description(self):
+        value = self.cleaned_data['description']
+        if len(value) < 20 or len(value) > 500:
+            raise forms.ValidationError('Description must be between 20 and 500 characters.')
+        return value
+
+    def clean(self):
+        cleaned = super().clean()
+        title = cleaned.get('title')
+        date = cleaned.get('date')
+        location = cleaned.get('location')
+        if title and date and location:
+            #same title + date + location is a duplicate, case insensitive
+            same = event.objects.filter(title__iexact=title, date=date,
+                                        location__iexact=location)
+            if self.editing:
+                same = same.exclude(pk=self.instance.pk)
+            if same.exists():
+                raise forms.ValidationError(
+                    'Another event with the same title, date and location already exists.')
+        return cleaned

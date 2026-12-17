@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Add Event | EventHub{% endblock %}
+
+{% block content %}
+<div class="form-card form-wide">
+  <h1>Add a new event</h1>
+  <p class="subtitle">Fields marked with * are required.</p>
+
+  <form method="post" action="{% url 'addevent' %}" id="add-event-form" novalidate>
+    {% csrf_token %}
+    {% include 'eventformfields.html' %}
+    <div class="form-actions">
+      <button type="submit" class="btn">Add event</button>
+      <a class="btn btn-outline" href="{% url 'addevent' %}">Clear form</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

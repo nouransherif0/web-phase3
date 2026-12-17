@@ -1,0 +1,54 @@
+<!--event form fields shared by addevent.html and editevent.html-->
+{% if form.non_field_errors %}
+  <div class="form-msg error" role="alert">{{ form.non_field_errors.0 }}</div>
+{% endif %}
+
+<div class="form-row">
+  <div class="form-group">
+    <label for="date" class="required">Date</label>
+    {{ form.date }}
+    {% if form.instance.pk and event.is_past %}
+      <small>This event is in the past. You can keep its date or move it to today or later.</small>
+    {% endif %}
+    {% for e in form.date.errors %}<small class="field-error">{{ e }}</small>{% endfor %}
+  </div>
+</div>
+
+<div class="form-group">
+  <label for="title" class="required">Title</label>
+  {{ form.title }}
+  <small>3 to 80 characters.</small>
+  {% for e in form.title.errors %}<small class="field-error">{{ e }}</small>{% endfor %}
+</div>
+
+<div class="form-group">
+  <label for="location" class="required">Location</label>
+  {{ form.location }}
+  <small>2 to 60 characters.</small>
+  {% for e in form.location.errors %}<small class="field-error">{{ e }}</small>{% endfor %}
+</div>
+
+<div class="form-row">
+  <div class="form-group">
+    <label for="category" class="required">Category</label>
+    {{ form.category }}
+    {% for e in form.category.errors %}<small class="field-error">{{ e }}</small>{% endfor %}
+  </div>
+  <div class="form-group">
+    <label for="seats" class="required">Number of Seats</label>
+    {{ form.numberofseats }}
+    {% if form.instance.pk %}
+      <small>1 to 10000, and not less than the {{ event.accepted }} accepted registration{{ event.accepted|pluralize }}.</small>
+    {% else %}
+      <small>1 to 10000.</small>
+    {% endif %}
+    {% for e in form.numberofseats.errors %}<small class="field-error">{{ e }}</small>{% endfor %}
+  </div>
+</div>
+
+<div class="form-group">
+  <label for="description" class="required">Description</label>
+  {{ form.description }}
+  <small>20 to 500 characters.</small>
+  {% for e in form.description.errors %}<small class="field-error">{{ e }}</small>{% endfor %}
+</div>

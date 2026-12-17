@@ -6,13 +6,13 @@ import datetime
 from django.http import HttpResponse
 from django.test import TestCase, override_settings
 from django.urls import include, path
+from django.utils import timezone
 
 from .models import event, registration, user
 
-#stand-in pages for the url names that members 3 and 4 will add
+#stand-in page for the url name that member 4 will add
 stub_patterns = [
     path('events/', lambda r: HttpResponse('user events'), name='events'),
-    path('adminevents/', lambda r: HttpResponse('admin events'), name='adminevents'),
 ]
 urlpatterns = [path('', include('eventsapp.urls'))] + stub_patterns
 
@@ -294,3 +294,205 @@ class GuestPagesTests(TestCase):
         html = self.client.get('/guestevents/').content.decode()
         self.assertNotIn('<script>alert(1)</script>', html)
         self.assertIn('&lt;script&gt;', html)
+
+
+#member 3: admin event management
+EVENT_DATA = {'title': 'Web Summit', 'location': 'Cairo University',
+              'category': 'Conference', 'numberofseats': '100',
+              'description': 'A full day of talks about the modern web.'}
+
+
+def future(days=10):
+    #same "today" as the server (settings.TIME_ZONE), not the computer clock
+    return (timezone.localdate() + datetime.timedelta(days=days)).isoformat()
+
+
+@override_settings(ROOT_URLCONF='eventsapp.tests')
+class AdminAccessTests(TestCase):
+    def test_guest_is_sent_to_login(self):
+        for url in ['/adminhome/', '/adminevents/', '/addevent/']:
+            self.assertRedirects(self.client.get(url), '/login/', fetch_redirect_response=False)
+
+    def test_normal_user_gets_access_denied(self):
+        make_user('sara')
+        self.client.login(username='sara', password='Passw0rd1')
+        e = make_event()
+        for url in ['/adminhome/', '/adminevents/', '/addevent/', '/admindetails/%d/' % e.id,
+                    '/editevent/%d/' % e.id, '/deleteevent/%d/' % e.id]:
+            self.assertEqual(self.client.get(url).status_code, 403, url)
+        self.client.post('/deleteevent/%d/' % e.id)
+        self.assertTrue(event.objects.filter(pk=e.id).exists())
+
+
+class AdminPageTestCase(TestCase):
+    def setUp(self):
+        self.boss = make_user('boss', role='admin')
+        self.client.login(username='boss', password='Passw0rd1')
+
+    def add(self, **changes):
+        data = dict(EVENT_DATA, date=future())
+        data.update(changes)
+        return self.client.post('/addevent/', data)
+
+
+@override_settings(ROOT_URLCONF='eventsapp.tests')
+class AdminHomeAndListTests(AdminPageTestCase):
+    def test_home_counts(self):
+        make_event('Mine', owner=self.boss)
+        other = make_user('other', role='admin')
+        e = make_event('Theirs', owner=other)
+        registration.objects.create(user=make_user('sara'), event=e, status='Pending')
+        r = self.client.get('/adminhome/')
+        self.assertEqual(r.context['my_event_count'], 1)
+        self.assertEqual(r.context['pending_count'], 1)
+
+    def test_list_empty_state(self):
+        self.assertContains(self.client.get('/adminevents/'), 'No events found.')
+
+    def test_list_shows_events_sorted_with_actions(self):
+        b = make_event('Later', days=9, owner=self.boss)
+        a = make_event('Sooner', days=2, owner=self.boss)
+        r = self.client.get('/adminevents/')
+        self.assertEqual([ev.id for ev in r.context['events']], [a.id, b.id])
+        for url in ['/admindetails/%d/', '/editevent/%d/', '/deleteevent/%d/']:
+            self.assertContains(r, url % a.id)
+
+    def test_details_and_missing(self):
+        e = make_event('Shown', seats=5, owner=self.boss)
+        registration.objects.create(user=make_user('sara'), event=e, status='Accepted')
+        r = self.client.get('/admindetails/%d/' % e.id)
+        self.assertContains(r, 'Shown')
+        self.assertEqual(r.context['event'].left, 4)
+        self.assertEqual(self.client.get('/admindetails/999/').status_code, 404)
+        self.assertEqual(self.client.get('/editevent/999/').status_code, 404)
+        self.assertEqual(self.client.get('/deleteevent/999/').status_code, 404)
+
+
+@override_settings(ROOT_URLCONF='eventsapp.tests')
+class AddEventTests(AdminPageTestCase):
+    def test_page_loads_with_min_today(self):
+        r = self.client.get('/addevent/')
+        self.assertContains(r, 'min="%s"' % future(0))
+
+    def test_valid_add_saves_with_session_admin_as_creator(self):
+        r = self.add(createdby=999)
+        self.assertRedirects(r, '/adminevents/')
+        e = event.objects.get()
+        self.assertEqual(e.createdby, self.boss)
+        self.assertEqual(e.numberofseats, 100)
+
+    def test_today_allowed_past_refused(self):
+        self.add(date=future(0))
+        r = self.add(title='Old one', date=future(-1))
+        self.assertIn('date', r.context['form'].errors)
+        self.assertEqual(event.objects.count(), 1)
+
+    def test_field_rules(self):
+        bad = [('title', 'ab'), ('title', 'x' * 81), ('location', 'a'), ('location', 'x' * 61),
+               ('category', 'Party'), ('numberofseats', '0'), ('numberofseats', '10001'),
+               ('numberofseats', '2.5'), ('description', 'too short'),
+               ('description', 'x' * 501), ('date', 'not-a-date')]
+        for field, value in bad:
+            r = self.add(**{field: value})
+            self.assertIn(field, r.context['form'].errors, (field, value))
+        self.assertEqual(event.objects.count(), 0)
+
+    def test_required_fields_and_spaces_only(self):
+        r = self.client.post('/addevent/', {'title': '   '})
+        for field in ['title', 'date', 'location', 'category', 'numberofseats', 'description']:
+            self.assertIn(field, r.context['form'].errors, field)
+
+    def test_boundaries_accepted(self):
+        self.add(title='abc', location='ab', numberofseats='1', description='x' * 20)
+        self.add(title='y' * 80, location='z' * 60, numberofseats='10000', description='x' * 500)
+        self.assertEqual(event.objects.count(), 2)
+
+    def test_duplicate_title_date_location_case_insensitive(self):
+        self.add()
+        r = self.add(title='web summit', location='CAIRO UNIVERSITY')
+        self.assertContains(r, 'same title, date and location')
+        self.assertEqual(event.objects.count(), 1)
+        self.add(location='Giza')  #different location is fine
+        self.assertEqual(event.objects.count(), 2)
+
+
+@override_settings(ROOT_URLCONF='eventsapp.tests')
+class EditEventTests(AdminPageTestCase):
+    def post(self, e, **changes):
+        data = dict(EVENT_DATA, title=e.title, location=e.location,
+                    date=e.date.isoformat(), numberofseats=str(e.numberofseats))
+        data.update(changes)
+        return self.client.post('/editevent/%d/' % e.id, data)
+
+    def test_form_prefilled(self):
+        e = make_event('Prefill', owner=self.boss)
+        r = self.client.get('/editevent/%d/' % e.id)
+        self.assertContains(r, 'value="Prefill"')
+        self.assertContains(r, 'value="%s"' % e.date.isoformat())
+
+    def test_valid_edit(self):
+        e = make_event('Before', owner=self.boss)
+        r = self.post(e, title='After', numberofseats='50')
+        self.assertRedirects(r, '/adminevents/')
+        e.refresh_from_db()
+        self.assertEqual((e.title, e.numberofseats), ('After', 50))
+        self.assertEqual(e.createdby, self.boss)
+
+    def test_past_event_keeps_its_date_but_cannot_move_to_another_past_date(self):
+        e = make_event('Old', days=-3, owner=self.boss)
+        self.assertRedirects(self.post(e, title='Old renamed'), '/adminevents/')
+        r = self.post(e, date=future(-5))
+        self.assertIn('date', r.context['form'].errors)
+        self.assertRedirects(self.post(e, date=future(4)), '/adminevents/')
+
+    def test_upcoming_event_cannot_move_to_past(self):
+        e = make_event('Soon', owner=self.boss)
+        r = self.post(e, date=future(-1))
+        self.assertIn('date', r.context['form'].errors)
+
+    def test_seats_not_below_accepted(self):
+        e = make_event('Busy', seats=5, owner=self.boss)
+        for name in ['u1', 'u2', 'u3']:
+            registration.objects.create(user=make_user(name), event=e, status='Accepted')
+        registration.objects.create(user=make_user('u4'), event=e, status='Pending')
+        r = self.post(e, numberofseats='2')
+        self.assertContains(r, 'accepted registrations (3)')
+        self.assertRedirects(self.post(e, numberofseats='3'), '/adminevents/')
+
+    def test_duplicate_excludes_itself(self):
+        e = make_event('Same', owner=self.boss)
+        self.assertRedirects(self.post(e), '/adminevents/')
+        other = make_event('Other', owner=self.boss)
+        r = self.post(other, title='SAME', date=e.date.isoformat(), location='cairo')
+        self.assertIn('__all__', r.context['form'].errors)
+
+    def test_header_keeps_saved_title_after_error(self):
+        e = make_event('Saved', owner=self.boss)
+        r = self.post(e, title='ab')
+        self.assertEqual(r.context['event'].title, 'Saved')
+        e.refresh_from_db()
+        self.assertEqual(e.title, 'Saved')
+
+
+@override_settings(ROOT_URLCONF='eventsapp.tests')
+class DeleteEventTests(AdminPageTestCase):
+    def test_get_warns_and_does_not_delete(self):
+        e = make_event('Doomed', owner=self.boss)
+        registration.objects.create(user=make_user('sara'), event=e, status='Pending')
+        r = self.client.get('/deleteevent/%d/' % e.id)
+        self.assertContains(r, 'Warning:')
+        self.assertContains(r, 'will be deleted too')
+        self.assertTrue(event.objects.filter(pk=e.id).exists())
+
+    def test_post_deletes_event_and_its_registrations(self):
+        e = make_event('Doomed', owner=self.boss)
+        keep = make_event('Kept', owner=self.boss)
+        sara = make_user('sara')
+        registration.objects.create(user=sara, event=e, status='Accepted')
+        registration.objects.create(user=make_user('omar'), event=e, status='Pending')
+        registration.objects.create(user=sara, event=keep, status='Pending')
+        r = self.client.post('/deleteevent/%d/' % e.id, follow=True)
+        self.assertRedirects(r, '/adminevents/')
+        self.assertContains(r, '2 registrations were deleted')
+        self.assertFalse(event.objects.filter(pk=e.id).exists())
+        self.assertEqual(registration.objects.count(), 1)

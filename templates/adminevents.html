@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Manage Events | EventHub{% endblock %}
+
+{% block content %}
+<div class="page-header with-action">
+  <div>
+    <h1>Manage events</h1>
+    <p>View, edit or delete events.</p>
+  </div>
+  <a class="btn" href="{% url 'addevent' %}">Add new event</a>
+</div>
+
+<p class="result-count">{{ events|length }} event{{ events|length|pluralize }}</p>
+<div class="table-wrap">
+  <table>
+    <caption>All Created Events</caption>
+    <thead>
+      <tr>
+        <th scope="col">ID</th>
+        <th scope="col">Title</th>
+        <th scope="col">Date</th>
+        <th scope="col">Location</th>
+        <th scope="col">Category</th>
+        <th scope="col">Seats</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+    <tbody id="events-table-body">
+      {% for ev in events %}
+        <tr>
+          <td>{{ ev.id }}</td>
+          <td>{{ ev.title }}</td>
+          <td>{{ ev.date|date:"j M Y" }}{% if ev.is_past %} (past){% endif %}</td>
+          <td>{{ ev.location }}</td>
+          <td><span class="badge badge-{{ ev.category|lower }}">{{ ev.category }}</span></td>
+          <td>{{ ev.left }} left of {{ ev.numberofseats }}</td>
+          <td>
+            <a class="btn btn-small" href="{% url 'admindetails' ev.id %}">View</a>
+            <a class="btn btn-small" href="{% url 'editevent' ev.id %}">Edit</a>
+            <a class="btn btn-small btn-danger" href="{% url 'deleteevent' ev.id %}">Delete</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7">No events found. <a href="{% url 'addevent' %}">Add the first event</a>.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Event Details | EventHub{% endblock %}
+
+{% block content %}
+{% if not event %}
+  <div class="details-box">
+    <h1>Event not found</h1>
+    <p>This event does not exist or was deleted.</p>
+    <div class="form-actions">
+      <a class="btn btn-outline" href="{% url 'adminevents' %}">Back to events</a>
+    </div>
+  </div>
+{% else %}
+  <div class="details-box">
+    <div class="details-img img-{{ event.category|lower }}" role="img" aria-label="Event banner"></div>
+    <h1>{{ event.title }}</h1>
+    <p>
+      <span class="badge badge-{{ event.category|lower }}">{{ event.category }}</span>
+      {% if event.is_past %}<span class="badge badge-rejected">Past event</span>{% endif %}
+    </p>
+    <table class="details-table">
+      <tr><th>Event ID</th><td>{{ event.id }}</td></tr>
+      <tr><th>Date</th><td>{{ event.date|date:"j M Y" }}</td></tr>
+      <tr><th>Location</th><td>{{ event.location }}</td></tr>
+      <tr><th>Category</th><td>{{ event.category }}</td></tr>
+      <tr><th>Number of Seats</th><td>{{ event.numberofseats }}</td></tr>
+      <tr><th>Remaining Seats</th><td>{{ event.left }}</td></tr>
+      <tr><th>Registrations</th><td>{{ event.accepted }} accepted, {{ event.pending }} pending, {{ event.total_regs }} total</td></tr>
+      <tr><th>Created by</th><td>{{ event.createdby.username }}</td></tr>
+    </table>
+    <h2>About this event</h2>
+    <p>{{ event.description }}</p>
+    <div class="form-actions">
+      <a class="btn" href="{% url 'editevent' event.id %}">Edit event</a>
+      <a class="btn btn-danger" href="{% url 'deleteevent' event.id %}">Delete event</a>
+      <a class="btn btn-outline" href="{% url 'adminevents' %}">Back to events</a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

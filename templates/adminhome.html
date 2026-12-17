@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Admin Home | EventHub{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-text">
+    <p class="hero-tag">
+      {% if next_event %}Next event on {{ next_event.date|date:"j M Y" }}{% else %}No upcoming events yet{% endif %}
+    </p>
+    <h1>Welcome back, {{ request.user.username }}</h1>
+    <p class="hero-sub">Add events, edit them, and review registration requests from users.</p>
+    <div class="hero-actions">
+      <a class="btn" href="{% url 'addevent' %}">Add new event</a>
+      <a class="btn btn-outline" href="/registrations/">Review registrations</a>
+    </div>
+  </div>
+  <div class="hero-shapes">
+    <div class="arch arch-1"><span class="big">{{ my_event_count }}</span><span class="small-text">EVENTS</span>
+      <div class="float-card float-gold"><strong>Events</strong>created by you</div></div>
+    <div class="arch arch-2"><span class="big">{{ pending_count }}</span><span class="small-text">PENDING</span>
+      <div class="float-card float-mint"><strong>Requests</strong>waiting for you</div></div>
+  </div>
+</section>
+
+<h2 class="section-title">What do you want to do?</h2>
+<div class="card-grid">
+  <article class="event-card">
+    <div class="card-img img-conference"><span class="tag">Create</span></div>
+    <div class="event-card-body">
+      <h3>Add event</h3>
+      <p>Create a new conference, workshop or meetup with seats and details.</p>
+      <a class="btn btn-small" href="{% url 'addevent' %}">Add event</a>
+    </div>
+  </article>
+  <article class="event-card">
+    <div class="card-img img-workshop"><span class="tag">Manage</span></div>
+    <div class="event-card-body">
+      <h3>Manage events</h3>
+      <p>View, edit or delete the events you have already created.</p>
+      <a class="btn btn-small" href="{% url 'adminevents' %}">Manage events</a>
+    </div>
+  </article>
+  <article class="event-card">
+    <div class="card-img img-meetup"><span class="tag">Requests</span></div>
+    <div class="event-card-body">
+      <h3>Registrations</h3>
+      <p>Accept or reject user registration requests and send them a message.</p>
+      <a class="btn btn-small" href="/registrations/">See requests</a>
+    </div>
+  </article>
+</div>
+{% endblock %}

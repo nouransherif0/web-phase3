@@ -8,8 +8,8 @@ from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from .decorators import guestonly, homepagefor
-from .forms import LoginForm, SignUpForm, username_error, username_taken
+from .decorators import adminrequired, guestonly, homepagefor
+from .forms import EventForm, LoginForm, SignUpForm, username_error, username_taken
 from .models import event, registration
 
 
@@ -113,3 +113,95 @@ def guest_details(request, event_id):
     ev.left = ev.remainingseats()
     return render(request, 'guestdetails.html', {'event': ev})
 
+
+# admin event management (member 3)
+
+def add_counts(ev):
+    #extra numbers shown on the admin pages
+    ev.accepted = ev.registrations.filter(status='Accepted').count()
+    ev.pending = ev.registrations.filter(status='Pending').count()
+    ev.total_regs = ev.registrations.count()
+    ev.left = ev.numberofseats - ev.accepted if ev.numberofseats > ev.accepted else 0
+    ev.is_past = ev.date < timezone.localdate()
+    return ev
+
+
+@adminrequired
+def admin_home(request):
+    today = timezone.localdate()
+    context = {
+        'next_event': event.objects.filter(date__gte=today).order_by('date', 'id').first(),
+        'my_event_count': event.objects.filter(createdby=request.user).count(),
+        'pending_count': registration.objects.filter(status='Pending').count(),
+    }
+    return render(request, 'adminhome.html', context)
+
+
+@adminrequired
+def admin_events(request):
+    events = [add_counts(ev) for ev in
+              event.objects.select_related('createdby').order_by('date', 'id')]
+    return render(request, 'adminevents.html', {'events': events})
+
+
+def event_not_found(request):
+    return render(request, 'admindetails.html', {'event': None}, status=404)
+
+
+@adminrequired
+def admin_details(request, event_id):
+    ev = event.objects.select_related('createdby').filter(pk=event_id).first()
+    if ev is None:
+        return event_not_found(request)
+    return render(request, 'admindetails.html', {'event': add_counts(ev)})
+
+
+@adminrequired
+def add_event(request):
+    if request.method == 'POST':
+        form = EventForm(request.POST)
+        if form.is_valid():
+            ev = form.save(commit=False)
+            ev.createdby = request.user  #creator comes from the session, not the form
+            ev.save()
+            messages.success(request, 'Event "%s" was added.' % ev.title)
+            return redirect('adminevents')
+    else:
+        form = EventForm()
+    return render(request, 'addevent.html', {'form': form})
+
+
+@adminrequired
+def edit_event(request, event_id):
+    ev = event.objects.filter(pk=event_id).first()
+    if ev is None:
+        return event_not_found(request)
+    #separate copy for the page header, the form changes ev while validating
+    shown = add_counts(event.objects.get(pk=ev.pk))
+    if request.method == 'POST':
+        form = EventForm(request.POST, instance=ev)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Event "%s" was updated.' % ev.title)
+            return redirect('adminevents')
+    else:
+        form = EventForm(instance=ev)
+    return render(request, 'editevent.html', {'form': form, 'event': shown})
+
+
+@adminrequired
+def delete_event(request, event_id):
+    ev = event.objects.filter(pk=event_id).first()
+    if ev is None:
+        return event_not_found(request)
+    if request.method == 'POST':
+        title = ev.title
+        count = ev.registrations.count()
+        ev.delete()  #registrations are deleted too (on_delete=CASCADE)
+        if count:
+            messages.success(request, 'Event "%s" and its %d registration%s were deleted.'
+                             % (title, count, '' if count == 1 else 's'))
+        else:
+            messages.success(request, 'Event "%s" was deleted.' % title)
+        return redirect('adminevents')
+    return render(request, 'deleteevent.html', {'event': add_counts(ev)})
