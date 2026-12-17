@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Events | EventHub{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Upcoming events</h1>
+  <p>Browse through available events. Log in or create an account when you want to register.</p>
+</div>
+
+{% if events %}
+  <p class="result-count">{{ events|length }} event{{ events|length|pluralize }}</p>
+  <div class="card-grid">
+    {% for ev in events %}
+      <article class="event-card">
+        <div class="card-img img-{{ ev.category|lower }}"><span class="tag">{{ ev.category }}</span></div>
+        <div class="event-card-body">
+          <h3>{{ ev.title }}</h3>
+          <p><strong>Date:</strong> {{ ev.date|date:"j M Y" }}{% if ev.is_past %} (past){% endif %}</p>
+          <p><strong>Location:</strong> {{ ev.location }}</p>
+          <p><strong>Category:</strong> {{ ev.category }}</p>
+          <p><strong>Seats:</strong> {{ ev.left }} left of {{ ev.numberofseats }}</p>
+          <a class="btn btn-small" href="{% url 'guestdetails' ev.id %}">View details</a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="result-count">0 events</p>
+  <div class="empty-state">
+    <h3>No events yet</h3>
+    <p>There are no events available right now. Please check back later.</p>
+  </div>
+{% endif %}
+{% endblock %}

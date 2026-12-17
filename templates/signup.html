@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Sign Up | EventHub{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-img" role="img" aria-label="Two people shaking hands"></div>
+  <div class="form-card">
+    <h1>Create your account</h1>
+    <p class="subtitle">Fields marked with * are required.</p>
+
+    <form method="post" action="{% url 'signup' %}" id="signup-form" novalidate>
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="username" class="required">Username</label>
+        <input type="text" id="username" name="username" value="{{ form.username.value|default_if_none:'' }}"
+               required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+"
+               title="Use 3 to 20 letters, numbers or underscores" autocomplete="username"
+               placeholder="Choose a username"
+               data-check-url="{% url 'checkusername' %}"
+               {% if form.username.errors %}class="is-invalid"{% endif %}>
+        <small>3 to 20 characters: letters, numbers and underscores.</small>
+        <small class="field-error" id="username-status" role="status" aria-live="polite">{% for e in form.username.errors %}{{ e }}{% endfor %}</small>
+      </div>
+      <div class="form-group">
+        <label for="email" class="required">Email</label>
+        {{ form.email }}
+        {% for e in form.email.errors %}<small class="field-error">{{ e }}</small>{% endfor %}
+      </div>
+      <div class="form-group">
+        <label for="password" class="required">Password</label>
+        {{ form.password }}
+        <small>At least 8 characters with an uppercase letter, a lowercase letter and a digit.</small>
+        {% for e in form.password.errors %}<small class="field-error">{{ e }}</small>{% endfor %}
+      </div>
+      <div class="form-group">
+        <label for="confirm_password" class="required">Confirm password</label>
+        {{ form.confirm_password }}
+        {% for e in form.confirm_password.errors %}<small class="field-error">{{ e }}</small>{% endfor %}
+      </div>
+      <div class="form-group">
+        <label for="role" class="required">Account type</label>
+        {{ form.role }}
+        {% for e in form.role.errors %}<small class="field-error">{{ e }}</small>{% endfor %}
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn">Create account</button>
+        <a class="btn btn-outline" href="{% url 'signup' %}">Clear form</a>
+      </div>
+    </form>
+    <p class="form-footer">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extrascripts %}
+<script src="{% static 'js/signup.js' %}"></script>
+{% endblock %}
