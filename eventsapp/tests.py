@@ -10,11 +10,7 @@ from django.utils import timezone
 
 from .models import event, registration, user
 
-#stand-in page for the url name that member 4 will add
-stub_patterns = [
-    path('events/', lambda r: HttpResponse('user events'), name='events'),
-]
-urlpatterns = [path('', include('eventsapp.urls'))] + stub_patterns
+urlpatterns = [path('', include('eventsapp.urls'))]
 
 GOOD = {'username': 'Sara_1', 'email': 'sara@example.com', 'password': 'Passw0rd1',
         'confirm_password': 'Passw0rd1', 'role': 'user'}
@@ -182,11 +178,10 @@ class LoginLogoutTests(TestCase):
 
 
 class LoginWithoutOtherMembersPagesTests(TestCase):
-    #until members 3 and 4 add events/adminevents the login must not crash
-    def test_falls_back_to_home(self):
+    def test_user_login_redirects_to_events(self):
         make_user('sara')
         r = self.client.post('/login/', {'username': 'sara', 'password': 'Passw0rd1'})
-        self.assertRedirects(r, '/')
+        self.assertRedirects(r, '/events/')
 
 
 @override_settings(ROOT_URLCONF='eventsapp.tests')
@@ -496,3 +491,98 @@ class DeleteEventTests(AdminPageTestCase):
         self.assertContains(r, '2 registrations were deleted')
         self.assertFalse(event.objects.filter(pk=e.id).exists())
         self.assertEqual(registration.objects.count(), 1)
+
+
+#member 4: user browsing and live search
+@override_settings(ROOT_URLCONF='eventsapp.tests')
+class UserBrowsingTests(TestCase):
+    def setUp(self):
+        self.owner = make_user('boss', role='admin')
+        self.normal = make_user('sara', role='user')
+        self.client.login(username='sara', password='Passw0rd1')
+
+    def test_guest_and_admin_cannot_open_user_pages(self):
+        self.client.logout()
+        for url in ['/userhome/', '/events/', '/search/']:
+            self.assertRedirects(self.client.get(url), '/login/')
+        make_user('admin', role='admin')
+        self.client.login(username='admin', password='Passw0rd1')
+        for url in ['/userhome/', '/events/', '/search/']:
+            self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_user_home_and_events_list_use_database(self):
+        make_event('Soon', days=2, owner=self.owner)
+        make_event('Later', days=8, owner=self.owner)
+        home = self.client.get('/userhome/')
+        listing = self.client.get('/events/')
+        self.assertContains(home, 'Welcome back, sara')
+        self.assertContains(home, 'Soon')
+        self.assertContains(listing, 'Soon')
+        self.assertContains(listing, 'Later')
+
+    def test_combined_server_search_filters(self):
+        first = make_event('Python Workshop', days=5, seats=30, owner=self.owner, category='Workshop')
+        first.location = 'Cairo Hub'
+        first.save()
+        make_event('Other Conference', days=6, seats=5, owner=self.owner, category='Conference')
+        r = self.client.get('/search/', {
+            'id': str(first.id),
+            'title': 'python',
+            'date': first.date.isoformat(),
+            'location': 'hub',
+            'category': 'Workshop',
+            'seats': '20',
+        })
+        self.assertEqual([ev.id for ev in r.context['events']], [first.id])
+        self.assertContains(r, '1 event found')
+
+    def test_search_empty_state_and_clear_link(self):
+        r = self.client.get('/search/?title=no-such-event')
+        self.assertContains(r, 'No events match your search')
+        self.assertContains(r, 'Clear')
+
+    def test_bad_search_values_get_visible_server_error(self):
+        r = self.client.get('/search/?id=-2')
+        self.assertContains(r, 'Event ID must be a positive whole number.')
+
+
+@override_settings(ROOT_URLCONF='eventsapp.tests')
+class SearchEventsApiTests(TestCase):
+    def setUp(self):
+        self.owner = make_user('boss', role='admin')
+        self.normal = make_user('sara', role='user')
+        self.event = make_event('Django Meetup', days=4, seats=40, owner=self.owner, category='Meetup')
+        self.event.location = 'Alexandria'
+        self.event.save()
+
+    def test_permission_and_method_rules(self):
+        r = self.client.get('/api/search-events/')
+        self.assertEqual(r.status_code, 401)
+        self.assertEqual(r.json()['error'], 'Please log in to search events.')
+        make_user('admin', role='admin')
+        self.client.login(username='admin', password='Passw0rd1')
+        self.assertEqual(self.client.get('/api/search-events/').status_code, 403)
+        self.client.logout()
+        self.client.login(username='sara', password='Passw0rd1')
+        self.assertEqual(self.client.post('/api/search-events/').status_code, 405)
+
+    def test_api_combined_filter_and_json_shape(self):
+        self.client.login(username='sara', password='Passw0rd1')
+        r = self.client.get('/api/search-events/', {
+            'title': 'django',
+            'location': 'alex',
+            'category': 'Meetup',
+            'seats': '25',
+        })
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertEqual(data['count'], 1)
+        self.assertEqual(data['events'][0]['id'], self.event.id)
+        self.assertEqual(data['events'][0]['numberOfSeats'], 40)
+
+    def test_api_invalid_filter_returns_json_error(self):
+        self.client.login(username='sara', password='Passw0rd1')
+        r = self.client.get('/api/search-events/', {'seats': '10001'})
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.json()['count'], 0)
+        self.assertIn('Minimum seats', r.json()['error'])
