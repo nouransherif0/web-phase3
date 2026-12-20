@@ -16,4 +16,8 @@ urlpatterns = [
     path('addevent/', views.add_event, name='addevent'),
     path('editevent/<int:event_id>/', views.edit_event, name='editevent'),
     path('deleteevent/<int:event_id>/', views.delete_event, name='deleteevent'),
+    path('userhome/', views.user_home, name='userhome'),
+    path('events/', views.events_list, name='events'),
+    path('search/', views.search_events, name='searchevents'),
+    path('api/search-events/', views.search_events_api, name='search_events_api'),
 ]

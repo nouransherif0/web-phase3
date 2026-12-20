@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Search Events | EventHub{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Search events</h1>
+  <p>Filter events by entering one or more search criteria below.</p>
+</div>
+
+<form class="search-form" id="search-form" action="{% url 'searchevents' %}" method="get" novalidate>
+  <div class="search-grid">
+    <div class="form-group">
+      <label for="event_id">Event ID</label>
+      <input type="number" id="event_id" name="id" min="1" value="{{ filters.id }}" placeholder="e.g. 1">
+    </div>
+    <div class="form-group">
+      <label for="title">Title</label>
+      <input type="text" id="title" name="title" value="{{ filters.title }}" placeholder="Event title keywords">
+    </div>
+    <div class="form-group">
+      <label for="date">Date</label>
+      <input type="date" id="date" name="date" value="{{ filters.date }}">
+    </div>
+    <div class="form-group">
+      <label for="location">Location</label>
+      <input type="text" id="location" name="location" value="{{ filters.location }}" placeholder="City or venue">
+    </div>
+    <div class="form-group">
+      <label for="category">Category</label>
+      <select id="category" name="category">
+        <option value="">Any category</option>
+        <option value="Conference" {% if filters.category == 'Conference' %}selected{% endif %}>Conference</option>
+        <option value="Workshop" {% if filters.category == 'Workshop' %}selected{% endif %}>Workshop</option>
+        <option value="Meetup" {% if filters.category == 'Meetup' %}selected{% endif %}>Meetup</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="seats">Number of Seats</label>
+      <input type="number" id="seats" name="seats" min="1" max="10000" value="{{ filters.seats }}" placeholder="Minimum seats">
+    </div>
+  </div>
+  <div class="form-actions">
+    <button type="submit" class="btn">Search</button>
+    <button type="reset" class="btn btn-outline" id="clear-filters">Clear</button>
+  </div>
+</form>
+
+{% if search_error %}
+  <p class="field-error" id="search-error" role="alert">{{ search_error }}</p>
+{% endif %}
+<p class="result-count" id="results-count">{{ events|length }} event{{ events|length|pluralize }} found</p>
+<p class="field-error" id="search-error-live" role="alert" hidden></p>
+
+<div class="empty-state" id="results-empty" {% if events %}hidden{% endif %}>
+  <h3>No events match your search</h3>
+  <p>Try changing or clearing some filters.</p>
+</div>
+
+<div class="table-wrap" id="results-wrap" {% if not events %}hidden{% endif %}>
+  <table>
+    <caption>Matching Events</caption>
+    <thead>
+      <tr>
+        <th scope="col">ID</th><th scope="col">Title</th><th scope="col">Date</th>
+        <th scope="col">Location</th><th scope="col">Category</th>
+        <th scope="col">Seats</th><th scope="col">Action</th>
+      </tr>
+    </thead>
+    <tbody id="results-body">
+      {% for ev in events %}
+        <tr>
+          <td>{{ ev.id }}</td><td>{{ ev.title }}</td><td>{{ ev.date|date:"Y-m-d" }}</td>
+          <td>{{ ev.location }}</td>
+          <td><span class="badge badge-{{ ev.category|lower }}">{{ ev.category }}</span></td>
+          <td>{{ ev.left }} left of {{ ev.numberofseats }}</td>
+          <td><a class="btn btn-small" href="/eventdetails/{{ ev.id }}/">View details</a></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block extrascripts %}
+<script src="{% static 'js/search.js' %}"></script>
+{% endblock %}

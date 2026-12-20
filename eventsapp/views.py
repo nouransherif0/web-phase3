@@ -8,7 +8,7 @@ from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from .decorators import adminrequired, guestonly, homepagefor
+from .decorators import adminrequired, guestonly, homepagefor, userrequired
 from .forms import EventForm, LoginForm, SignUpForm, username_error, username_taken
 from .models import event, registration
 
@@ -205,3 +205,131 @@ def delete_event(request, event_id):
             messages.success(request, 'Event "%s" was deleted.' % title)
         return redirect('adminevents')
     return render(request, 'deleteevent.html', {'event': add_counts(ev)})
+
+
+# member 4: user browsing and search
+def event_search_queryset(params):
+    events = event.objects.all()
+
+    event_id = params.get('id', '').strip()
+    title = params.get('title', '').strip()
+    date_value = params.get('date', '').strip()
+    location = params.get('location', '').strip()
+    category = params.get('category', '').strip()
+    seats = params.get('seats', '').strip()
+
+    if event_id:
+        try:
+            event_id = int(event_id)
+            if event_id < 1:
+                raise ValueError
+            events = events.filter(pk=event_id)
+        except (TypeError, ValueError):
+            raise ValueError('Event ID must be a positive whole number.')
+
+    if title:
+        events = events.filter(title__icontains=title)
+
+    if date_value:
+        try:
+            parsed_date = timezone.datetime.strptime(date_value, '%Y-%m-%d').date()
+        except ValueError:
+            raise ValueError('Date must use a valid YYYY-MM-DD value.')
+        events = events.filter(date=parsed_date)
+
+    if location:
+        events = events.filter(location__icontains=location)
+
+    if category:
+        valid_categories = [choice[0] for choice in event.categorychoices]
+        if category not in valid_categories:
+            raise ValueError('Choose a valid event category.')
+        events = events.filter(category=category)
+
+    if seats:
+        try:
+            seats = int(seats)
+            if seats < 1 or seats > 10000:
+                raise ValueError
+            events = events.filter(numberofseats__gte=seats)
+        except (TypeError, ValueError):
+            raise ValueError('Minimum seats must be a whole number from 1 to 10000.')
+
+    return events
+
+
+def serialize_event(ev):
+    ev.left = ev.remainingseats()
+    return {
+        'id': ev.pk,
+        'title': ev.title,
+        'date': ev.date.isoformat(),
+        'location': ev.location,
+        'category': ev.category,
+        'numberOfSeats': ev.numberofseats,
+        'remainingSeats': ev.left,
+    }
+
+
+@userrequired
+def user_home(request):
+    today = timezone.localdate()
+    upcoming = list(event.objects.filter(date__gte=today).order_by('date', 'id')[:3])
+    for ev in upcoming:
+        ev.left = ev.remainingseats()
+    context = {
+        'next_event': upcoming[0] if upcoming else None,
+        'featured': upcoming,
+    }
+    return render(request, 'userhome.html', context)
+
+
+@userrequired
+def events_list(request):
+    events = list(event.objects.select_related('createdby').order_by('date', 'id'))
+    today = timezone.localdate()
+    for ev in events:
+        ev.left = ev.remainingseats()
+        ev.is_past = ev.date < today
+    return render(request, 'events.html', {'events': events})
+
+
+@userrequired
+def search_events(request):
+    try:
+        events = event_search_queryset(request.GET)
+        events = list(events.order_by('date', 'id'))
+        error = None
+    except ValueError as exc:
+        events = []
+        error = str(exc)
+
+    today = timezone.localdate()
+    for ev in events:
+        ev.left = ev.remainingseats()
+        ev.is_past = ev.date < today
+    return render(request, 'search.html', {
+        'events': events,
+        'search_error': error,
+        'filters': request.GET,
+    })
+
+
+@require_GET
+def search_events_api(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'Please log in to search events.'}, status=401)
+    if request.user.role != 'user':
+        return JsonResponse({'error': 'Only normal users can search events.'}, status=403)
+
+    try:
+        events = event_search_queryset(request.GET)
+        events = list(events.order_by('date', 'id'))
+    except ValueError as exc:
+        return JsonResponse({'error': str(exc), 'count': 0, 'events': []}, status=400)
+
+    serialized = [serialize_event(ev) for ev in events]
+    return JsonResponse({
+        'count': len(serialized),
+        'events': serialized,
+    })
