@@ -4,7 +4,6 @@ import re
 from django import forms
 from django.contrib.auth import authenticate
 from django.utils import timezone
-
 from .models import event, user
 
 USERNAME_RE = re.compile(r'^[A-Za-z0-9_]{3,20}$')
@@ -265,3 +264,27 @@ class EventForm(forms.ModelForm):
                 raise forms.ValidationError(
                     'Another event with the same title, date and location already exists.')
         return cleaned
+
+
+#member 5: hanin
+class RegisterForm(forms.Form):
+    fullname = forms.CharField(min_length=3, max_length=80, label='Full Name')
+    phone = forms.CharField(max_length=20, label='Phone Number')
+    reason = forms.CharField(required=False, max_length=300, label='Reason for Attending (Optional)',
+                             widget=forms.Textarea(attrs={'rows': 3}))
+    agree = forms.BooleanField(label='I confirm that I will attend if accepted')
+
+    def clean_phone(self):
+        phone = self.cleaned_data['phone'].replace(' ', '')
+
+        if phone.startswith('+'):
+            number = phone[1:]
+        else:
+            number = phone
+
+        if not number.isdigit() or len(number) < 8 or len(number) > 15:
+            raise forms.ValidationError('Phone number must be 8 to 15 digits.')
+
+        return phone
+
+

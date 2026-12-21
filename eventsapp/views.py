@@ -13,6 +13,179 @@ from .forms import EventForm, LoginForm, SignUpForm, username_error, username_ta
 from .models import event, registration
 
 
+from django.db import IntegrityError
+from django.shortcuts import get_object_or_404
+from .forms import RegisterForm
+
+
+
+# member 5: event details
+
+@userrequired
+def event_details_view(request, event_id):
+    ev = get_object_or_404(event, pk=event_id)
+
+    today = timezone.localdate()
+    ev.left = ev.remainingseats()
+
+    already_registered = registration.objects.filter(
+        user=request.user,
+        event=ev
+    ).exists()
+
+    reason = ''
+
+    if ev.date < today:
+        reason = 'This event has already passed.'
+    elif ev.left <= 0:
+        reason = 'This event is full.'
+    elif already_registered:
+        reason = 'You have already registered for this event.'
+
+    can_register = not reason
+
+    return render(request, 'eventdetails.html', {
+        'event': ev,
+        'already_registered': already_registered,
+        'can_register': can_register,
+        'register_reason': reason,
+    })
+
+
+# member 5: registration form page
+
+@userrequired
+def register_event_view(request, event_id):
+    ev = get_object_or_404(event, pk=event_id)
+
+    today = timezone.localdate()
+    already_registered = registration.objects.filter(
+        user=request.user,
+        event=ev
+    ).exists()
+
+    if ev.date < today:
+        messages.error(request, 'This event has already passed.')
+        return redirect('eventdetails', event_id=ev.pk)
+
+    if ev.remainingseats() <= 0:
+        messages.error(request, 'This event is full.')
+        return redirect('eventdetails', event_id=ev.pk)
+
+    if already_registered:
+        messages.error(request, 'You have already registered for this event.')
+        return redirect('eventdetails', event_id=ev.pk)
+
+    form = RegisterForm()
+    ev.left = ev.remainingseats()
+
+    return render(request, 'register.html', {
+        'event': ev,
+        'form': form,
+    })
+
+
+# member 5: AJAX #3 - submit event registration
+
+@require_POST
+def register_event_api(request, event_id):
+
+    if not request.user.is_authenticated:
+        return JsonResponse({
+            'success': False,
+            'message': 'Please log in first.'
+        }, status=401)
+
+    if request.user.role != 'user':
+        return JsonResponse({
+            'success': False,
+            'message': 'Only normal users can register for events.'
+        }, status=403)
+
+    ev = event.objects.filter(pk=event_id).first()
+
+    if ev is None:
+        return JsonResponse({
+            'success': False,
+            'message': 'Event not found.'
+        }, status=404)
+
+    form = RegisterForm(request.POST)
+
+    if not form.is_valid():
+        return JsonResponse({
+            'success': False,
+            'message': 'Please correct the form errors.',
+            'errors': form.errors.get_json_data(),
+        }, status=400)
+
+    if ev.date < timezone.localdate():
+        return JsonResponse({
+            'success': False,
+            'message': 'This event has already passed.'
+        }, status=400)
+
+    if ev.remainingseats() <= 0:
+        return JsonResponse({
+            'success': False,
+            'message': 'This event is full.'
+        }, status=400)
+
+    already_registered = registration.objects.filter(
+        user=request.user,
+        event=ev
+    ).exists()
+
+    if already_registered:
+        return JsonResponse({
+            'success': False,
+            'message': 'You have already registered for this event.'
+        }, status=400)
+
+    try:
+        registration.objects.create(
+            user=request.user,
+            event=ev,
+            fullname=form.cleaned_data['fullname'],
+            phone=form.cleaned_data['phone'],
+            reason=form.cleaned_data['reason'],
+            status='Pending'
+        )
+    except IntegrityError:
+        return JsonResponse({
+            'success': False,
+            'message': 'You have already registered for this event.'
+        }, status=400)
+
+    return JsonResponse({
+        'success': True,
+        'message': 'Your registration was submitted successfully. Status: Pending.'
+    })
+
+
+# member 5: my registrations : hanin
+
+@userrequired
+def my_registrations_view(request):
+    registrations = registration.objects.filter(
+        user=request.user
+    ).select_related('event').order_by('-registerdate')
+
+    for item in registrations:
+        item.display_message = item.message
+
+        if item.status == 'Accepted' and not item.display_message:
+            item.display_message = 'Your registration has been accepted.'
+
+        elif item.status == 'Pending' and not item.display_message:
+            item.display_message = 'Waiting for the organizer to decide.'
+
+    return render(request, 'myevents.html', {
+        'registrations': registrations,
+    })
+
+
+
 def redirect_to_home_of(u):
     
     try:

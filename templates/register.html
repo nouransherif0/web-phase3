@@ -1,0 +1,110 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Register for Event | EventHub{% endblock %}
+
+{% block content %}
+
+<main class="container">
+
+  <div class="form-card">
+
+    <h1>Register for an event</h1>
+
+    <div class="info-box" id="register-info">
+      <strong>Selected: {{ event.title }}</strong>
+      <br>
+      {{ event.date }} | {{ event.location }} | {{ event.category }}
+      <br>
+      {{ event.left }} of {{ event.numberofseats }} seats left
+    </div>
+
+    <div id="form-msg" class="form-msg" role="status"></div>
+
+    <form id="register-form"
+          method="post"
+          data-api-url="{% url 'register_event_api' event.id %}">
+
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label for="{{ form.fullname.id_for_label }}" class="required">
+          Full Name
+        </label>
+
+        {{ form.fullname }}
+
+        {% for error in form.fullname.errors %}
+          <p class="form-msg">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.phone.id_for_label }}" class="required">
+          Phone Number
+        </label>
+
+        {{ form.phone }}
+
+        {% for error in form.phone.errors %}
+          <p class="form-msg">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.reason.id_for_label }}">
+          Reason for Attending (Optional)
+        </label>
+
+        {{ form.reason }}
+
+        {% for error in form.reason.errors %}
+          <p class="form-msg">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <div class="form-group checkbox-group">
+
+        {{ form.agree }}
+
+        <label for="{{ form.agree.id_for_label }}">
+          I confirm that I will attend if accepted
+        </label>
+
+        {% for error in form.agree.errors %}
+          <p class="form-msg">{{ error }}</p>
+        {% endfor %}
+
+      </div>
+
+      <div class="form-actions">
+
+        <button type="submit" class="btn" id="register-submit">
+          Submit registration
+        </button>
+
+        <a class="btn btn-outline"
+           id="cancel-link"
+           href="{% url 'eventdetails' event.id %}">
+          Cancel
+        </a>
+
+      </div>
+
+    </form>
+
+    <p class="form-footer">
+      You can track your registration status in
+      <a href="{% url 'myevents' %}">My Events</a>.
+    </p>
+
+  </div>
+
+</main>
+
+{% endblock %}
+
+{% block extrascripts %}
+<script src="{% static 'js/register.js' %}"></script>
+{% endblock %}

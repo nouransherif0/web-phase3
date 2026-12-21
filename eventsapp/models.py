@@ -57,6 +57,9 @@ class registration(models.Model):
     registerdate = models.DateField(auto_now_add=True)
     status = models.CharField(max_length=10, choices=statuschoices, default='Pending')
     message = models.TextField(blank=True,default='')
+    fullname = models.CharField(max_length=80, blank=True, default='')
+    phone = models.CharField(max_length=20, blank=True, default='')
+    reason = models.CharField(max_length=300, blank=True, default='')
 
     class Meta:
         unique_together = ('user', 'event')

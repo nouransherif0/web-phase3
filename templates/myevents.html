@@ -1,0 +1,95 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Registrations | EventHub{% endblock %}
+
+{% block content %}
+
+<main class="container">
+
+  <div class="page-header">
+    <h1>My registered events</h1>
+    <p>
+      Track all events you have registered for along with the
+      organizer's decision and feedback message.
+    </p>
+  </div>
+
+  <p class="result-count">
+    Total registrations: {{ registrations|length }}
+  </p>
+
+  {% if registrations %}
+
+    <div class="table-wrap">
+      <table>
+
+        <caption>My Registrations and Status</caption>
+
+        <thead>
+          <tr>
+            <th scope="col">Event</th>
+            <th scope="col">Date</th>
+            <th scope="col">Location</th>
+            <th scope="col">Registered on</th>
+            <th scope="col">Status</th>
+            <th scope="col">Message from Organizer</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          {% for item in registrations %}
+
+            <tr>
+              <td>{{ item.event.title }}</td>
+
+              <td>{{ item.event.date }}</td>
+
+              <td>{{ item.event.location }}</td>
+
+              <td>{{ item.registerdate }}</td>
+
+              <td>
+                <span class="badge">
+                  {{ item.status }}
+                </span>
+              </td>
+
+              <td>
+                {% if item.display_message %}
+                  {{ item.display_message }}
+                {% else %}
+                  No message from organizer yet.
+                {% endif %}
+              </td>
+            </tr>
+
+          {% endfor %}
+
+        </tbody>
+
+      </table>
+    </div>
+
+  {% else %}
+
+    <div class="empty-state">
+      <h3>You have not registered for any event yet</h3>
+      <p>
+        Browse the events list and register for one.
+        Your requests will appear here.
+      </p>
+    </div>
+
+  {% endif %}
+
+  <p class="muted" style="margin-top: 20px;">
+    Looking for more events?
+    <a href="{% url 'events' %}">Browse all available events</a>.
+  </p>
+
+</main>
+
+{% endblock %}

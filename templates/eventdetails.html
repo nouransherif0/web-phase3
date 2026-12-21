@@ -1,0 +1,98 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Event Details | EventHub{% endblock %}
+
+{% block content %}
+
+<main class="container">
+
+  <div class="details-box">
+
+    <div class="details-img img-conference"
+         role="img"
+         aria-label="Event banner">
+    </div>
+
+    <h1>{{ event.title }}</h1>
+
+    <p>
+      <span class="badge">{{ event.category }}</span>
+    </p>
+
+    <table class="details-table">
+      <tr>
+        <th>Event ID</th>
+        <td>{{ event.id }}</td>
+      </tr>
+
+      <tr>
+        <th>Date</th>
+        <td>{{ event.date }}</td>
+      </tr>
+
+      <tr>
+        <th>Location</th>
+        <td>{{ event.location }}</td>
+      </tr>
+
+      <tr>
+        <th>Category</th>
+        <td>{{ event.category }}</td>
+      </tr>
+
+      <tr>
+        <th>Number of Seats</th>
+        <td>{{ event.numberofseats }}</td>
+      </tr>
+
+      <tr>
+        <th>Remaining Seats</th>
+        <td>{{ event.left }}</td>
+      </tr>
+    </table>
+
+    <h2>About this event</h2>
+
+    <p>{{ event.description }}</p>
+
+    {% if messages %}
+      {% for message in messages %}
+        <p class="muted">{{ message }}</p>
+      {% endfor %}
+    {% endif %}
+
+    <div class="form-actions">
+
+      {% if can_register %}
+
+        <a class="btn" href="{% url 'registerevent' event.id %}">
+          Register for this event
+        </a>
+
+      {% else %}
+
+        <button type="button" class="btn" disabled>
+          Registration unavailable
+        </button>
+
+      {% endif %}
+
+      <a class="btn btn-outline" href="{% url 'events' %}">
+        Back to events
+      </a>
+
+    </div>
+
+    {% if not can_register %}
+      <p class="muted" role="status">
+        {{ register_reason }}
+      </p>
+    {% endif %}
+
+  </div>
+
+</main>
+
+{% endblock %}

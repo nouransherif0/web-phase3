@@ -1,63 +1,90 @@
-// register.js - handles submitting a registration for an event
+
+// register.js - handles submitting a registration using Django API
 
 var registerForm = document.getElementById('register-form');
-
 var registerInfo = document.getElementById('register-info');
 var registerSubmit = document.getElementById('register-submit');
-var cancelLink = document.getElementById('cancel-link');
+var formMessage = document.getElementById('form-msg');
 
-var params = new URLSearchParams(window.location.search);
+function showMessage(type, message) {
+    formMessage.textContent = message;
+    formMessage.className = 'form-msg ' + type;
+    formMessage.hidden = false;
+}
 
-var regEventId = params.get('id');
+function hideMessage() {
+    formMessage.textContent = '';
+    formMessage.hidden = true;
+}
 
-showInlineErrors(registerForm);
+function getCookie(name) {
+    var cookies = document.cookie.split(';');
 
-if (regEventId !== null) {
-  cancelLink.href = 'eventdetails.html?id=' + regEventId; }
+    for (var i = 0; i < cookies.length; i++) {
+        var cookie = cookies[i].trim();
 
-function showEventBox(ev) {
-  registerInfo.textContent = '';
-  var title = document.createElement('strong');
-  title.textContent = 'Selected: ' + ev.title;
-  registerInfo.appendChild(title);
-  registerInfo.appendChild(document.createElement('br'));
-  registerInfo.appendChild(document.createTextNode(
-    ev.date + ' | ' + ev.location + ' | ' + ev.category + ' | ' +
-    seatsLeft(ev) + ' of ' + ev.numberOfSeats + ' seats left'
-  )); }
+        if (cookie.startsWith(name + '=')) {
+            return decodeURIComponent(cookie.substring(name.length + 1));
+        }
+    }
 
+    return null;
+}
 
-function disableForm(msg) {
-  showFormMessage('error', msg);
-  registerSubmit.disabled = true;
-  var fields = registerForm.elements;
-  for(var i = 0; i < fields.length; i++) {
-    fields[i].disabled = true; } }
-var check = canUserRegister(regEventId);
-
-if (!check.event) {
-  registerInfo.hidden = true;
-  disableForm(check.reason);
-} else {
-  showEventBox(check.event);
-   if(!check.canRegister) {
-    disableForm(check.reason); } }
+// Submit registration using Django API
 registerForm.addEventListener('submit', function (e) {
-  e.preventDefault();
-  hideFormMessage();
+    e.preventDefault();
+    hideMessage();
 
-    var res = submitRegistration(regEventId, {
+    registerSubmit.disabled = true;
 
-    fullName: document.getElementById('fullname').value.trim(),
-    phone: document.getElementById('phone').value.trim(),
-    reason: document.getElementById('reason').value.trim() });
+    var formData = new FormData(registerForm);
+    var apiUrl = registerForm.dataset.apiUrl;
+    var csrfToken = getCookie('csrftoken');
 
+    fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': csrfToken
+        },
+        body: formData
+    })
 
-  if (!res.ok){
-     disableForm(res.message);
-    return; }
-  showFormMessage('success', res.message);
-   registerSubmit.disabled = true;
-   setTimeout(function (){
-    window.location.href = 'myevents.html';
-  }, 1200); });
+    .then(function (response) {
+        return response.json().then(function (data) {
+            return {
+                ok: response.ok,
+                data: data
+            };
+        });
+    })
+
+    .then(function (result) {
+
+        if (!result.ok) {
+            var errorMessage = result.data.message || 'Registration failed. Please try again.';
+
+            if (result.data.errors) {
+                errorMessage = 'Please check your form data and try again.';
+            }
+
+            showMessage('error', errorMessage);
+            registerSubmit.disabled = false;
+            return;
+        }
+
+        showMessage('success', result.data.message);
+
+        registerSubmit.disabled = true;
+
+        setTimeout(function () {
+            window.location.href = '/myevents/';
+        }, 1200);
+
+    })
+
+    .catch(function () {
+        showMessage('error', 'Something went wrong. Please try again.');
+        registerSubmit.disabled = false;
+    });
+});

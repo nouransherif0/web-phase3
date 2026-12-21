@@ -20,4 +20,11 @@ urlpatterns = [
     path('events/', views.events_list, name='events'),
     path('search/', views.search_events, name='searchevents'),
     path('api/search-events/', views.search_events_api, name='search_events_api'),
+
+    # member 5: event registration
+    path('eventdetails/<int:event_id>/', views.event_details_view, name='eventdetails'),
+    path('register/<int:event_id>/', views.register_event_view, name='registerevent'),
+    path('myevents/', views.my_registrations_view, name='myevents'),
+    path('api/register-event/<int:event_id>/', views.register_event_api, name='register_event_api'),
+
 ]
