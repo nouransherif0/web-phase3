@@ -1,4 +1,4 @@
-#decorators to check login and user role before opening pages
+#access decorators to check login and user role before opening pages
 from functools import wraps
 from django.shortcuts import redirect, render
 
@@ -23,7 +23,7 @@ def userrequired(viewfunc):
     def wrapper(request, *args, **kwargs):
         if not request.user.is_authenticated:
             return redirect('login')
-        if request.user.role != 'user':
+        if request.user.role!='user':
             return render(request,'accessdenied.html', {'homeurl': homepagefor(request.user)}, status=403)
         return viewfunc(request,*args,**kwargs)
     return wrapper
@@ -34,8 +34,7 @@ def adminrequired(viewfunc):
     def wrapper(request,*args, **kwargs):
         if not request.user.is_authenticated:
            return redirect('login')
-
-        if request.user.role!='admin':
+        if request.user.role != 'admin':
             return render(request, 'accessdenied.html',{'homeurl': homepagefor(request.user)},status=403)
         return viewfunc(request, *args, **kwargs)
     return wrapper

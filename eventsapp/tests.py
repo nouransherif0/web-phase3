@@ -588,6 +588,81 @@ class SearchEventsApiTests(TestCase):
         self.assertIn('Minimum seats', r.json()['error'])
 
 
+#member 5: event details, registration & my registrations + AJAX #3
+class UserRegistrationFlowTests(TestCase):
+    def setUp(self):
+        self.owner = make_user('boss', role='admin')
+        self.sara = make_user('sara', role='user')
+        self.ev = make_event('Tech Workshop', days=5, seats=2, owner=self.owner, category='Workshop')
+        self.client.login(username='sara', password='Passw0rd1')
+
+    def test_permissions_for_user_registration_pages(self):
+        self.client.logout()
+        for url in [f'/eventdetails/{self.ev.id}/', f'/register/{self.ev.id}/', '/myevents/']:
+            self.assertRedirects(self.client.get(url), '/login/')
+        self.assertEqual(self.client.post(f'/api/register-event/{self.ev.id}/').status_code, 401)
+
+        self.client.login(username='boss', password='Passw0rd1')
+        for url in [f'/eventdetails/{self.ev.id}/', f'/register/{self.ev.id}/', '/myevents/']:
+            self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertEqual(self.client.post(f'/api/register-event/{self.ev.id}/').status_code, 403)
+
+    def test_event_details_shows_register_and_disables_when_unavailable(self):
+        r = self.client.get(f'/eventdetails/{self.ev.id}/')
+        self.assertContains(r, 'Tech Workshop')
+        self.assertContains(r, 'img-workshop')
+        self.assertContains(r, 'Register for this event')
+
+        past = make_event('Old Talk', days=-2, owner=self.owner)
+        r_past = self.client.get(f'/eventdetails/{past.id}/')
+        self.assertContains(r_past, 'This event has already passed.')
+        self.assertContains(r_past, 'Registration unavailable')
+
+        full = make_event('Tiny Meetup', days=3, seats=1, owner=self.owner)
+        registration.objects.create(user=make_user('other'), event=full, status='Accepted')
+        r_full = self.client.get(f'/eventdetails/{full.id}/')
+        self.assertContains(r_full, 'This event is full.')
+
+    def test_ajax_register_event_validation_and_success(self):
+        bad = self.client.post(f'/api/register-event/{self.ev.id}/', {
+            'fullname': 'Sa', 'phone': '123', 'agree': ''
+        })
+        self.assertEqual(bad.status_code, 400)
+        self.assertFalse(bad.json()['success'])
+
+        ok = self.client.post(f'/api/register-event/{self.ev.id}/', {
+            'fullname': 'Sara Ahmed', 'phone': '+201012345678',
+            'reason': 'Learn Django', 'agree': 'on'
+        })
+        self.assertEqual(ok.status_code, 200)
+        self.assertTrue(ok.json()['success'])
+        reg = registration.objects.get(user=self.sara, event=self.ev)
+        self.assertEqual(reg.status, 'Pending')
+
+        dup = self.client.post(f'/api/register-event/{self.ev.id}/', {
+            'fullname': 'Sara Ahmed', 'phone': '+201012345678', 'agree': 'on'
+        })
+        self.assertEqual(dup.status_code, 400)
+        self.assertIn('already registered', dup.json()['message'])
+
+    def test_standard_post_register_fallback_and_my_registrations(self):
+        r = self.client.post(f'/register/{self.ev.id}/', {
+            'fullname': 'Sara Ahmed', 'phone': '01012345678',
+            'reason': 'Networking', 'agree': 'on'
+        }, follow=True)
+        self.assertRedirects(r, '/myevents/')
+        self.assertContains(r, 'Tech Workshop')
+        self.assertContains(r, 'Pending')
+        self.assertContains(r, 'Waiting for the organizer to decide.')
+
+        reg = registration.objects.get(user=self.sara, event=self.ev)
+        reg.status = 'Accepted'
+        reg.save()
+        r2 = self.client.get('/myevents/')
+        self.assertContains(r2, 'Accepted')
+        self.assertContains(r2, 'Your registration has been accepted.')
+
+
 #member 6: manage registrations + AJAX #4
 class RegistrationDecisionTests(TestCase):
     def setUp(self):

@@ -5,12 +5,9 @@
 {% block title %}Event Details | EventHub{% endblock %}
 
 {% block content %}
-
-<main class="container">
-
   <div class="details-box">
 
-    <div class="details-img img-conference"
+    <div class="details-img img-{{ event.category|lower }}"
          role="img"
          aria-label="Event banner">
     </div>
@@ -18,7 +15,7 @@
     <h1>{{ event.title }}</h1>
 
     <p>
-      <span class="badge">{{ event.category }}</span>
+      <span class="badge badge-{{ event.category|lower }}">{{ event.category }}</span>
     </p>
 
     <table class="details-table">
@@ -92,7 +89,4 @@
     {% endif %}
 
   </div>
-
-</main>
-
 {% endblock %}

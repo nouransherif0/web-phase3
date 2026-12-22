@@ -1,4 +1,4 @@
-
+#django forms and server side validation for signup, login, events, registration and decisions
 import re
 
 from django import forms
@@ -15,31 +15,30 @@ ROLE_CHOICES = [
 ]
 
 
-def username_error(value):
-    """returns an error text if the username format is wrong, otherwise None.
-    used by the form and by the live check api so both give the same rules"""
-    if len(value) < 3 or len(value) > 20:
+#check username format, used in both form and ajax api
+def usernameerror(value):
+    if len(value)<3 or len(value)>20:
         return 'Username must be between 3 and 20 characters.'
     if not USERNAME_RE.match(value):
         return 'Username can only contain letters, numbers and underscores.'
     return None
 
 
-def username_taken(value):
-    #case insensitive: Sara and sara are the same username
+def usernametaken(value):
+    #case insensitive check
     return user.objects.filter(username__iexact=value).exists()
 
 
 class SignUpForm(forms.Form):
     username = forms.CharField(
-        max_length=150, strip=True,
+        max_length=150,strip=True,
         error_messages={'required': 'Username is required.'},
         widget=forms.TextInput(attrs={
             'id': 'username', 'required': True, 'minlength': 3, 'maxlength': 20,
             'pattern': '[A-Za-z0-9_]+', 'autocomplete': 'username',
             'title': 'Use 3 to 20 letters, numbers or underscores',
             'placeholder': 'Choose a username'}))
-    email = forms.EmailField(
+    email=forms.EmailField(
         error_messages={'required': 'Email is required.',
                         'invalid': 'Enter a valid email address, like name@example.com.'},
         widget=forms.EmailInput(attrs={
@@ -59,7 +58,7 @@ class SignUpForm(forms.Form):
         widget=forms.PasswordInput(attrs={
             'id': 'confirm_password', 'required': True,
             'autocomplete': 'new-password', 'placeholder': 'Re-type your password'}))
-    role = forms.ChoiceField(
+    role=forms.ChoiceField(
         choices=ROLE_CHOICES,
         error_messages={'required': 'Choose an account type.',
                         'invalid_choice': 'Choose either User or Administrator.'},
@@ -67,10 +66,10 @@ class SignUpForm(forms.Form):
 
     def clean_username(self):
         value = self.cleaned_data['username']
-        problem = username_error(value)
+        problem=usernameerror(value)
         if problem:
             raise forms.ValidationError(problem)
-        if username_taken(value):
+        if usernametaken(value):
             raise forms.ValidationError('This username is already taken.')
         return value
 
@@ -81,7 +80,7 @@ class SignUpForm(forms.Form):
         return value
 
     def clean_password(self):
-        value = self.cleaned_data['password']
+        value=self.cleaned_data['password']
         if len(value) < 8:
             raise forms.ValidationError('Password must be at least 8 characters.')
         if not re.search(r'[a-z]', value):
@@ -94,15 +93,15 @@ class SignUpForm(forms.Form):
 
     def clean(self):
         cleaned = super().clean()
-        pw = cleaned.get('password')
+        pw=cleaned.get('password')
         confirm = cleaned.get('confirm_password')
-        if pw and confirm and pw != confirm:
+        if pw and confirm and pw!=confirm:
             self.add_error('confirm_password', 'Passwords do not match.')
         return cleaned
 
     def save(self):
         d = self.cleaned_data
-        #create_user hashes the password, it is never stored as plain text
+        #create_user hashes the password automatically
         return user.objects.create_user(
             username=d['username'], email=d['email'],
             password=d['password'], role=d['role'])
@@ -124,7 +123,7 @@ class LoginForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         self.request = kwargs.pop('request', None)
-        self.user_obj = None
+        self.userobj = None
         super().__init__(*args, **kwargs)
 
     def clean(self):
@@ -132,28 +131,24 @@ class LoginForm(forms.Form):
         name = cleaned.get('username')
         pw = cleaned.get('password')
         if name and pw:
-            #usernames are not case sensitive for login, find the stored spelling
             found = user.objects.filter(username__iexact=name).first()
             account = None
             if found:
                 account = authenticate(self.request, username=found.username, password=pw)
             if account is None:
-                #same message for wrong username and wrong password on purpose
+                #same error for wrong username or password
                 raise forms.ValidationError('Invalid username or password.')
-            self.user_obj = account
+            self.userobj = account
         return cleaned
 
-    def get_user(self):
-        return self.user_obj
+    def getuser(self):
+        return self.userobj
 
 
 CATEGORY_CHOICES = [('', 'Choose a category')] + event.categorychoices
 
 
 class EventForm(forms.ModelForm):
-    """add and edit event form for the admin. pass instance=ev when editing
-    so the past date, accepted seats and duplicate rules know which event it is"""
-
     title = forms.CharField(
         strip=True,
         error_messages={'required': 'Title is required.'},
@@ -166,7 +161,7 @@ class EventForm(forms.ModelForm):
                         'invalid': 'Enter a valid date.'},
         widget=forms.DateInput(format='%Y-%m-%d', attrs={
             'id': 'date', 'type': 'date', 'required': True}))
-    location = forms.CharField(
+    location=forms.CharField(
         strip=True,
         error_messages={'required': 'Location is required.'},
         widget=forms.TextInput(attrs={
@@ -198,22 +193,20 @@ class EventForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.editing = self.instance.pk is not None
-        #remember the saved date, a past event may keep its own date when edited
-        self.old_date = self.instance.date if self.editing else None
+        self.olddate = self.instance.date if self.editing else None
         today = timezone.localdate()
-        if not self.editing or self.old_date >= today:
+        if not self.editing or self.olddate >= today:
             self.fields['date'].widget.attrs['min'] = today.isoformat()
 
     def full_clean(self):
         super().full_clean()
-        #red border on the inputs that have errors (same look as signup)
         for name in self.errors:
             if name in self.fields:
                 self.fields[name].widget.attrs['class'] = 'is-invalid'
 
     def clean_title(self):
         value = self.cleaned_data['title']
-        if len(value) < 3 or len(value) > 80:
+        if len(value)<3 or len(value)>80:
             raise forms.ValidationError('Title must be between 3 and 80 characters.')
         return value
 
@@ -221,13 +214,13 @@ class EventForm(forms.ModelForm):
         value = self.cleaned_data['date']
         today = timezone.localdate()
         if value < today:
-            #editing a past event is allowed only if its date is not changed
-            if not (self.editing and value == self.old_date):
+            #allow keeping old date when editing an already past event
+            if not (self.editing and value == self.olddate):
                 raise forms.ValidationError('Event date cannot be in the past.')
         return value
 
     def clean_location(self):
-        value = self.cleaned_data['location']
+        value=self.cleaned_data['location']
         if len(value) < 2 or len(value) > 60:
             raise forms.ValidationError('Location must be between 2 and 60 characters.')
         return value
@@ -255,7 +248,6 @@ class EventForm(forms.ModelForm):
         date = cleaned.get('date')
         location = cleaned.get('location')
         if title and date and location:
-            #same title + date + location is a duplicate, case insensitive
             same = event.objects.filter(title__iexact=title, date=date,
                                         location__iexact=location)
             if self.editing:
@@ -266,7 +258,6 @@ class EventForm(forms.ModelForm):
         return cleaned
 
 
-#member 5: hanin
 class RegisterForm(forms.Form):
     fullname = forms.CharField(min_length=3, max_length=80, label='Full Name')
     phone = forms.CharField(max_length=20, label='Phone Number')
@@ -276,21 +267,15 @@ class RegisterForm(forms.Form):
 
     def clean_phone(self):
         phone = self.cleaned_data['phone'].replace(' ', '')
-
         if phone.startswith('+'):
             number = phone[1:]
         else:
             number = phone
-
-        if not number.isdigit() or len(number) < 8 or len(number) > 15:
+        if not number.isdigit() or len(number)<8 or len(number)>15:
             raise forms.ValidationError('Phone number must be 8 to 15 digits.')
-
         return phone
 
 
-
-
-#member 6: admin accept / reject
 class DecisionForm(forms.Form):
     decision = forms.ChoiceField(
         choices=[('Accepted', 'Accepted'), ('Rejected', 'Rejected')],

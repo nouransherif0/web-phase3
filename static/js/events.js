@@ -1,11 +1,11 @@
-// AJAX #2 live title/category filtering on the logged-in events page
+//handles live title and category filtering on the events page
 (function () {
-  var titleInput = document.getElementById('live-title');
+  var titleInput=document.getElementById('live-title');
   var categoryInput = document.getElementById('live-category');
   var grid = document.getElementById('events-grid');
   var count = document.getElementById('events-count');
   var empty = document.getElementById('live-events-empty');
-  var errorBox = document.getElementById('events-search-error');
+  var errorBox=document.getElementById('events-search-error');
   if (!titleInput || !categoryInput || !grid || !count) return;
 
   var timer = null;
@@ -29,6 +29,7 @@
     body.appendChild(node('p', '', 'Location: ' + ev.location));
     body.appendChild(node('p', '', 'Category: ' + ev.category));
     body.appendChild(node('p', '', 'Seats: ' + ev.remainingSeats + ' left of ' + ev.numberOfSeats));
+
     var link = node('a', 'btn btn-small', 'View details');
     link.href = '/eventdetails/' + ev.id + '/';
     body.appendChild(link);

@@ -1,8 +1,8 @@
-// AJAX #2 live multi-filter event search
+//handles live multi filter search on the search page
 (function () {
   var form = document.getElementById('search-form');
   var body = document.getElementById('results-body');
-  var wrap = document.getElementById('results-wrap');
+  var wrap=document.getElementById('results-wrap');
   var count = document.getElementById('results-count');
   var empty = document.getElementById('results-empty');
   var errorBox = document.getElementById('search-error-live');
@@ -24,10 +24,13 @@
     row.appendChild(node('td', '', ev.title));
     row.appendChild(node('td', '', ev.date));
     row.appendChild(node('td', '', ev.location));
+
     var badgeCell = node('td');
     badgeCell.appendChild(node('span', 'badge badge-' + ev.category.toLowerCase(), ev.category));
     row.appendChild(badgeCell);
+
     row.appendChild(node('td', '', ev.remainingSeats + ' left of ' + ev.numberOfSeats));
+
     var action = node('td');
     var link = node('a', 'btn btn-small', 'View details');
     link.href = '/eventdetails/' + ev.id + '/';
@@ -70,6 +73,7 @@
   });
   form.addEventListener('input', scheduleSearch);
   form.addEventListener('change', scheduleSearch);
+
   if (clearButton) {
     clearButton.addEventListener('click', function () {
       window.setTimeout(runSearch, 0);

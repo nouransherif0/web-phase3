@@ -1,6 +1,6 @@
-// AJAX #4: accept / reject a registration without reloading the page
+//handles admin accept and reject actions on registrations page using fetch
 var requestsBox = document.getElementById('requests');
-var messageBox = document.getElementById('form-msg');
+var messageBox=document.getElementById('form-msg');
 
 function showMessage(type, text) {
   messageBox.className = 'form-msg ' + type;
@@ -12,10 +12,12 @@ function updateCard(card, form, data) {
   var badge = card.querySelector('[data-status]');
   badge.textContent = data.status;
   badge.className = 'badge badge-' + data.status.toLowerCase();
+
   var sent = card.querySelector('[data-sent]');
   sent.querySelector('span').textContent = data.adminMessage;
   sent.hidden = false;
   form.remove();
+
   document.querySelectorAll('[data-seats="' + data.eventId + '"]').forEach(function (el) {
     el.textContent = data.seatsLeft;
   });
@@ -28,11 +30,13 @@ if (requestsBox) {
     var form = e.target;
     var decision = e.submitter.value;
     var message = form.elements.message.value.trim();
+
     if (decision === 'Rejected' && message === '') {
       showMessage('error', 'A message is required when rejecting.');
       form.elements.message.focus();
       return;
     }
+
     var buttons = form.querySelectorAll('button');
     buttons.forEach(function (b) { b.disabled = true; });
 

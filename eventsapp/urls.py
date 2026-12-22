@@ -1,34 +1,33 @@
-#url routes for eventsapp
+#url routes for eventsapp pages and api endpoints
 from django.urls import path
 from . import views
 
 urlpatterns = [
     path('', views.home, name='home'),
-    path('signup/', views.signup_view, name='signup'),
-    path('login/', views.login_view, name='login'),
-    path('logout/', views.logout_view, name='logout'),
-    path('guestevents/', views.guest_events, name='guestevents'),
-    path('guestdetails/<int:event_id>/', views.guest_details, name='guestdetails'),
-    path('api/check-username/', views.check_username, name='checkusername'),
-    path('adminhome/', views.admin_home, name='adminhome'),
-    path('adminevents/', views.admin_events, name='adminevents'),
-    path('admindetails/<int:event_id>/', views.admin_details, name='admindetails'),
-    path('addevent/', views.add_event, name='addevent'),
-    path('editevent/<int:event_id>/', views.edit_event, name='editevent'),
-    path('deleteevent/<int:event_id>/', views.delete_event, name='deleteevent'),
-    path('userhome/', views.user_home, name='userhome'),
-    path('events/', views.events_list, name='events'),
-    path('search/', views.search_events, name='searchevents'),
-    path('api/search-events/', views.search_events_api, name='search_events_api'),
+    path('signup/', views.signupview, name='signup'),
+    path('login/', views.loginview, name='login'),
+    path('logout/', views.logoutview, name='logout'),
+    path('guestevents/', views.guestevents, name='guestevents'),
+    path('guestdetails/<int:event_id>/', views.guestdetails, name='guestdetails'),
+    path('api/check-username/', views.checkusername, name='checkusername'),
 
-    # member 5: event registration
-    path('eventdetails/<int:event_id>/', views.event_details_view, name='eventdetails'),
-    path('register/<int:event_id>/', views.register_event_view, name='registerevent'),
-    path('myevents/', views.my_registrations_view, name='myevents'),
-    path('api/register-event/<int:event_id>/', views.register_event_api, name='register_event_api'),
+    path('adminhome/', views.adminhome, name='adminhome'),
+    path('adminevents/', views.adminevents, name='adminevents'),
+    path('admindetails/<int:event_id>/', views.admindetails, name='admindetails'),
+    path('addevent/', views.addevent, name='addevent'),
+    path('editevent/<int:event_id>/', views.editevent, name='editevent'),
+    path('deleteevent/<int:event_id>/', views.deleteevent, name='deleteevent'),
 
-    # member 6: manage registrations + AJAX #4
-    path('registrations/', views.manage_registrations_view, name='registrations'),
-    path('api/registration-decision/<int:registration_id>/', views.registration_decision_api, name='registration_decision_api'),
+    path('userhome/', views.userhome, name='userhome'),
+    path('events/', views.eventslist, name='events'),
+    path('search/', views.searchevents, name='searchevents'),
+    path('api/search-events/', views.searcheventsapi, name='search_events_api'),
 
+    path('eventdetails/<int:event_id>/', views.eventdetailsview, name='eventdetails'),
+    path('register/<int:event_id>/', views.registereventview, name='registerevent'),
+    path('myevents/', views.myregistrationsview, name='myevents'),
+    path('api/register-event/<int:event_id>/', views.registereventapi, name='register_event_api'),
+
+    path('registrations/', views.manageregistrationsview, name='registrations'),
+    path('api/registration-decision/<int:registration_id>/', views.registrationdecisionapi, name='registration_decision_api'),
 ]

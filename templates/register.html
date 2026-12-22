@@ -5,9 +5,6 @@
 {% block title %}Register for Event | EventHub{% endblock %}
 
 {% block content %}
-
-<main class="container">
-
   <div class="form-card">
 
     <h1>Register for an event</h1>
@@ -20,7 +17,7 @@
       {{ event.left }} of {{ event.numberofseats }} seats left
     </div>
 
-    <div id="form-msg" class="form-msg" role="status"></div>
+    <div id="form-msg" class="form-msg" role="status" hidden></div>
 
     <form id="register-form"
           method="post"
@@ -100,9 +97,6 @@
     </p>
 
   </div>
-
-</main>
-
 {% endblock %}
 
 {% block extrascripts %}
