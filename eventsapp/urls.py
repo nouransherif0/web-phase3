@@ -27,4 +27,8 @@ urlpatterns = [
     path('myevents/', views.my_registrations_view, name='myevents'),
     path('api/register-event/<int:event_id>/', views.register_event_api, name='register_event_api'),
 
+    # member 6: manage registrations + AJAX #4
+    path('registrations/', views.manage_registrations_view, name='registrations'),
+    path('api/registration-decision/<int:registration_id>/', views.registration_decision_api, name='registration_decision_api'),
+
 ]

@@ -586,3 +586,36 @@ class SearchEventsApiTests(TestCase):
         self.assertEqual(r.status_code, 400)
         self.assertEqual(r.json()['count'], 0)
         self.assertIn('Minimum seats', r.json()['error'])
+
+
+#member 6: manage registrations + AJAX #4
+class RegistrationDecisionTests(TestCase):
+    def setUp(self):
+        boss = make_user('boss', role='admin')
+        ev = make_event(seats=1, owner=boss)
+        self.a = registration.objects.create(user=make_user('a1'), event=ev)
+        self.b = registration.objects.create(user=make_user('a2'), event=ev)
+        self.client.login(username='boss', password='Passw0rd1')
+
+    def decide(self, item, decision, message=''):
+        return self.client.post('/api/registration-decision/%d/' % item.pk,
+                                {'decision': decision, 'message': message})
+
+    def test_page_lists_requests(self):
+        self.assertContains(self.client.get('/registrations/'), 'wants to join', count=2)
+
+    def test_accept_then_full_then_reject(self):
+        self.assertEqual(self.decide(self.a, 'Accepted').json()['adminMessage'],
+                         'Your registration was accepted')
+        self.assertEqual(self.decide(self.b, 'Accepted').status_code, 409)
+        self.assertEqual(self.decide(self.b, 'Rejected').status_code, 400)
+        self.assertEqual(self.decide(self.b, 'Rejected', 'Full').status_code, 200)
+        self.assertEqual(self.decide(self.a, 'Rejected', 'No').status_code, 409)
+
+    def test_bad_requests_and_permissions(self):
+        self.assertEqual(self.decide(self.a, 'Maybe').status_code, 400)
+        self.assertEqual(self.decide(self.a, 'Accepted', 'x' * 201).status_code, 400)
+        self.client.login(username='a1', password='Passw0rd1')
+        self.assertEqual(self.decide(self.a, 'Accepted').status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.decide(self.a, 'Accepted').status_code, 401)
