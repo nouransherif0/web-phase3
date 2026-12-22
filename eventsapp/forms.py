@@ -288,3 +288,24 @@ class RegisterForm(forms.Form):
         return phone
 
 
+
+
+#member 6: admin accept / reject
+class DecisionForm(forms.Form):
+    decision = forms.ChoiceField(
+        choices=[('Accepted', 'Accepted'), ('Rejected', 'Rejected')],
+        error_messages={'required': 'Choose Accept or Reject.',
+                        'invalid_choice': 'Choose Accept or Reject.'})
+    message = forms.CharField(
+        required=False, max_length=200, strip=True,
+        error_messages={'max_length': 'Message cannot be longer than 200 characters.'})
+
+    def clean(self):
+        cleaned = super().clean()
+        decision = cleaned.get('decision')
+        if 'message' in cleaned and not cleaned['message']:
+            if decision == 'Rejected':
+                self.add_error('message', 'A message is required when rejecting.')
+            elif decision == 'Accepted':
+                cleaned['message'] = 'Your registration was accepted'
+        return cleaned

@@ -13,9 +13,10 @@ from .forms import EventForm, LoginForm, SignUpForm, username_error, username_ta
 from .models import event, registration
 
 
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
+from django.db.models import Case, IntegerField, Value, When
 from django.shortcuts import get_object_or_404
-from .forms import RegisterForm
+from .forms import DecisionForm, RegisterForm
 
 
 
@@ -505,4 +506,61 @@ def search_events_api(request):
     return JsonResponse({
         'count': len(serialized),
         'events': serialized,
+    })
+
+
+# member 6: manage registrations
+@adminrequired
+def manage_registrations_view(request):
+    #pending requests first, then newest first
+    items = list(registration.objects.select_related('user', 'event').order_by(
+        Case(When(status='Pending', then=Value(0)), default=Value(1),
+             output_field=IntegerField()), '-id'))
+    for item in items:
+        item.seats_left = item.event.remainingseats()
+    return render(request, 'registrations.html', {
+        'registrations': items,
+        'pending_count': sum(1 for i in items if i.status == 'Pending'),
+    })
+
+
+def decision_error(text, status):
+    return JsonResponse({'success': False, 'message': text}, status=status)
+
+
+# member 6: AJAX #4 - accept or reject without reloading
+@require_POST
+def registration_decision_api(request, registration_id):
+    if not request.user.is_authenticated:
+        return decision_error('Please log in first.', 401)
+    if request.user.role != 'admin':
+        return decision_error('Only an administrator can decide on registrations.', 403)
+
+    form = DecisionForm(request.POST)
+    if not form.is_valid():
+        return decision_error(next(iter(form.errors.values()))[0], 400)
+    decision = form.cleaned_data['decision']
+
+    with transaction.atomic():
+        item = registration.objects.select_for_update().filter(pk=registration_id).first()
+        if item is None:
+            return decision_error('This registration no longer exists.', 404)
+        if item.status != 'Pending':
+            return decision_error('This registration was already %s.' % item.status.lower(), 409)
+        ev = event.objects.select_for_update().get(pk=item.event_id)
+        #seats are checked again at click time
+        if decision == 'Accepted' and ev.remainingseats() <= 0:
+            return decision_error('Cannot accept: this event is full. You can reject the request instead.', 409)
+        item.status = decision
+        item.message = form.cleaned_data['message']
+        item.save(update_fields=['status', 'message'])
+
+    return JsonResponse({
+        'success': True,
+        'message': 'Registration %s.' % decision.lower(),
+        'status': item.status,
+        'adminMessage': item.message,
+        'eventId': ev.pk,
+        'seatsLeft': ev.remainingseats(),
+        'pendingCount': registration.objects.filter(status='Pending').count(),
     })

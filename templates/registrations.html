@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Registrations | EventHub{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Registration requests</h1>
+  <p>A message is required when rejecting and optional when accepting.</p>
+</div>
+
+{% csrf_token %}
+<div id="form-msg" class="form-msg" role="alert"></div>
+
+{% if registrations %}
+  <p class="result-count">{{ registrations|length }} registration{{ registrations|length|pluralize }}, <span id="pending-count">{{ pending_count }}</span> pending</p>
+  <div class="request-list" id="requests">
+    {% for item in registrations %}
+      <article class="request-card">
+        <div class="request-info">
+          <h3>{{ item.user.username }} wants to join: {{ item.event.title }}</h3>
+          <p class="meta">Received: {{ item.registerdate|date:"j M Y" }} | Seats left:
+            <span data-seats="{{ item.event.pk }}">{{ item.seats_left }}</span> of {{ item.event.numberofseats }} |
+            <span class="badge badge-{{ item.status|lower }}" data-status>{{ item.status }}</span></p>
+          <p>{{ item.fullname }} | {{ item.user.email }} | {{ item.phone }}</p>
+          {% if item.reason %}<p><strong>Reason:</strong> {{ item.reason }}</p>{% endif %}
+          <p data-sent {% if item.status == 'Pending' %}hidden{% endif %}><strong>Message sent:</strong> <span>{{ item.message }}</span></p>
+        </div>
+        {% if item.status == 'Pending' %}
+          <form method="post" data-url="{% url 'registration_decision_api' item.pk %}">
+            <div class="form-group">
+              <label for="msg-{{ item.pk }}">Message to user</label>
+              <textarea id="msg-{{ item.pk }}" name="message" rows="2" maxlength="200"></textarea>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-success" value="Accepted">Accept</button>
+              <button type="submit" class="btn btn-danger" value="Rejected">Reject</button>
+            </div>
+          </form>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <h3>No registration requests yet</h3>
+    <p>When users register for events, their requests will appear here.</p>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extrascripts %}
+<script src="{% static 'js/manage-registrations.js' %}"></script>
+{% endblock %}
